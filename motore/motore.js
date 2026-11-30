@@ -525,7 +525,7 @@ function apriScheda(o) {
   const d = o.d;
   const tipo = tipoDi(d);
   dataEl.textContent = o.codice ? 'Codice segreto' : `${o.g} dicembre`;
-  titoloEl.textContent = (!Array.isArray(d) && d.titolo) || TITOLI[tipo] || 'Una sorpresa';
+  titoloEl.textContent = (Array.isArray(d) ? d[0] && d[0].titolo : d.titolo) || TITOLI[tipo] || 'Una sorpresa';
   corpo.replaceChildren(); corpo.scrollTop = 0;
   const hooks = [];
   renderBlocco(d, { chiave: o.codice ? 'c:' + o.codice : 'g' + o.g, g: o.g, hooks, contenitore: corpo });
