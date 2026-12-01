@@ -403,6 +403,11 @@ canvas.fx{z-index:80}
 .a-tempo{font-size:.82rem;color:var(--tenue);font-variant-numeric:tabular-nums}
 .v-cornice{position:relative;margin:.5rem 0;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:16/9}
 .v-cornice iframe,.v-cornice video{position:absolute;inset:0;width:100%;height:100%;border:0}
+.btn-riga.centro{justify-content:center}
+.v-audio{position:absolute;top:.7rem;left:50%;transform:translateX(-50%);z-index:2;border:0;border-radius:999px;padding:.55rem 1rem;min-height:44px;background:rgba(0,0,0,.62);color:#fff;font:600 .95rem/1 inherit;cursor:pointer}
+.v-cornice.verticale{aspect-ratio:9/16;width:min(100%,calc(68vh * 9 / 16));margin-inline:auto}
+@supports (height:1dvh){.v-cornice.verticale{width:min(100%,calc(68dvh * 9 / 16))}}
+.v-didascalia{margin:.35rem 0 0;text-align:center;font:500 1.3rem/1.15 var(--f-mano);color:var(--tenue)}
 .spotify{display:block;width:100%;height:152px;border:0;border-radius:12px;margin:.5rem 0}
 
 /* ---------- Fogli dal basso, avvisi, anteprima ---------- */

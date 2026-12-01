@@ -440,6 +440,43 @@ function preparaAudio(d) {
   } catch (e) { audioAuto = null; }
 }
 
+/* video con autoplay: si sblocca nel momento del tocco (play+pausa) e parte quando la scheda è aperta */
+let videoAuto = null;
+function primoVideo(d) {
+  if (!d) return null;
+  if (Array.isArray(d)) return d.map(primoVideo).find(Boolean) || null;
+  if (d.blocchi) return d.blocchi.map(primoVideo).find(Boolean) || null;
+  return d.tipo === 'video' && d.autoplay && d.src && !d.youtube ? d : null;
+}
+function preparaVideo(d) {
+  videoAuto = null;
+  const v = primoVideo(d);
+  if (!v || primoAudio(d)) return; /* con un audio automatico nella stessa casella vince l'audio */
+  try {
+    const el = h('video', { src: v.src, playsinline: true, preload: 'auto' });
+    el.playsInline = true; el.dataset.src = v.src;
+    const p = el.play(); if (p) p.catch(() => {});
+    el.pause();
+    videoAuto = el;
+  } catch (e) { videoAuto = null; }
+}
+function avviaVideo(v, cornice) {
+  if (!v.isConnected) return;
+  try { v.currentTime = 0; } catch (e) { /* niente */ }
+  const p = v.play();
+  if (!p) return;
+  p.catch(() => {
+    /* se il telefono non lo permette con l'audio, parte muto con un tasto per l'audio */
+    v.muted = true;
+    v.play().then(() => {
+      const b = h('button', { class: 'v-audio', type: 'button' }, '🔊 Tocca per sentire');
+      b.addEventListener('click', () => { v.muted = false; b.remove(); });
+      v.addEventListener('volumechange', () => { if (!v.muted) b.remove(); });
+      cornice.append(b);
+    }).catch(() => {});
+  });
+}
+
 let occupato = false;
 function tocca(g, el) {
   if (occupato || incartoAttivo) return;
@@ -448,6 +485,7 @@ function tocca(g, el) {
   if (!d) return portaVuota(el);
   Suono.tick();
   preparaAudio(d);
+  preparaVideo(d);
   if (aperti.has(g)) return apriScheda({ g, d, da: el.querySelector('.vano') });
   apriPorta(g, el, d);
 }
@@ -571,6 +609,8 @@ function chiudiScheda(daStoria) {
   if (!daStoria && history.state && history.state.avvento) history.back();
 }
 chiudiBtn.addEventListener('click', () => chiudiScheda());
+/* un solo audio o video alla volta nella scheda */
+corpo.addEventListener('play', e => corpo.querySelectorAll('audio,video').forEach(m => { if (m !== e.target && !m.paused) m.pause(); }), true);
 velo.addEventListener('click', () => { if (schedaAperta) chiudiScheda(); else chiudiFoglio(); });
 addEventListener('keydown', e => { if (e.key === 'Escape') { if (schedaAperta) chiudiScheda(); else chiudiFoglio(); } });
 addEventListener('popstate', () => { if (schedaAperta && !inChiusura) chiudiScheda(true); else if (foglio.classList.contains('aperto')) chiudiFoglio(true); });
@@ -675,6 +715,7 @@ const RENDER = {
       let stampa;
       if (f.src) {
         const img = h('img', { alt: f.didascalia || 'Foto', decoding: 'async', src: f.src });
+        if (f.posizione) img.style.objectPosition = f.posizione; /* inquadratura nella polaroid, es. "50% 20%" */
         img.addEventListener('error', () => img.replaceWith(h('span', { class: 'foto-vuota' }, 'Foto in arrivo')));
         stampa = img;
       } else stampa = h('span', { class: 'foto-vuota' }, 'Foto in arrivo');
@@ -686,9 +727,10 @@ const RENDER = {
     x.el.append(pila);
     if (d.testo) x.el.append(paragrafi(d.testo, 'nota'));
     x.hooks.push(() => carte[0].classList.add('sviluppa'));
+    let ordine = [...carte], occ = false;
+    if (d.salva) salvaFotoBottoni(lista, carte, () => ordine, x.el);
     if (lista.length < 2) return;
     x.el.insertBefore(h('p', { class: 'suggerimento' }, `Tocca la foto per vedere la prossima (${lista.length})`), pila.nextSibling);
-    let ordine = [...carte], occ = false;
     pila.addEventListener('click', async () => {
       if (occ) return; occ = true; Suono.tick();
       const top = ordine[0], r = +top.dataset.rot;
@@ -931,7 +973,26 @@ const RENDER = {
       const m = String(d.youtube).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
       const id = m ? m[1] : d.youtube;
       x.el.append(h('div', { class: 'v-cornice' }, h('iframe', { src: `https://www.youtube-nocookie.com/embed/${id}?rel=0&playsinline=1`, title: 'Video', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, loading: 'lazy' })));
-    } else x.el.append(h('div', { class: 'v-cornice' }, h('video', { src: d.src, controls: true, playsinline: true, preload: 'metadata', poster: d.copertina })));
+    } else {
+      let v;
+      if (videoAuto && videoAuto.dataset.src === d.src) {
+        v = videoAuto; videoAuto = null;
+        v.controls = true; if (d.copertina) v.poster = d.copertina;
+      } else v = h('video', { src: d.src, controls: true, playsinline: true, preload: d.autoplay ? 'auto' : 'metadata', poster: d.copertina });
+      const cornice = h('div', { class: 'v-cornice' + (d.verticale ? ' verticale' : '') }, v);
+      /* la cornice prende le proporzioni vere del video (anche verticale) */
+      const adatta = () => {
+        if (!v.videoWidth || !v.videoHeight) return;
+        cornice.style.aspectRatio = `${v.videoWidth} / ${v.videoHeight}`;
+        cornice.classList.toggle('verticale', v.videoHeight > v.videoWidth);
+      };
+      v.addEventListener('loadedmetadata', adatta);
+      if (v.readyState >= 1) adatta();
+      v.addEventListener('ended', () => x.fine());
+      x.el.append(cornice);
+      if (d.autoplay) x.hooks.push(() => avviaVideo(v, cornice));
+    }
+    if (d.didascalia) x.el.append(h('p', { class: 'v-didascalia' }, d.didascalia));
   },
 
   musica(d, x) {
@@ -941,6 +1002,58 @@ const RENDER = {
     if (d.src) RENDER.audio({ src: d.src }, x);
   }
 };
+
+/* ---------- salva le foto in galleria ----------
+   iPhone/iPad: foglio di condivisione ("Salva immagine" → Foto).
+   Android e computer: download (finisce in galleria, album Download). */
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function salvaFotoBottoni(lista, carte, ordine, el) {
+  const valide = lista.map((f, i) => ({ f, i })).filter(o => o.f.src);
+  if (!valide.length) return;
+  const nomeDi = (f, i) => f.nome || (String(f.src).startsWith('data:') ? `foto-${i + 1}.jpg` : String(f.src).split('/').pop());
+  /* i file si preparano subito: il foglio di condivisione va aperto appena si tocca */
+  const pronti = new Map();
+  const prepara = o => {
+    if (!pronti.has(o.i)) pronti.set(o.i, fetch(o.f.src).then(r => r.blob()).then(b => new File([b], nomeDi(o.f, o.i), { type: b.type || 'image/jpeg' })));
+    return pronti.get(o.i);
+  };
+  valide.forEach(o => prepara(o).catch(() => pronti.delete(o.i)));
+  const scarica = file => {
+    const url = URL.createObjectURL(file);
+    const a = h('a', { href: url, download: file.name, style: { display: 'none' } });
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+  async function salva(scelte, btn) {
+    if (btn.disabled) return;
+    btn.disabled = true;
+    try {
+      const files = await Promise.all(scelte.map(prepara));
+      if (IOS && navigator.canShare && navigator.canShare({ files })) {
+        await navigator.share({ files });
+      } else {
+        for (const [k, file] of files.entries()) { if (k) await new Promise(r => setTimeout(r, 400)); scarica(file); }
+        avviso(files.length > 1 ? 'Foto salvate' : 'Foto salvata');
+      }
+      Suono.tick();
+    } catch (e) {
+      if (!e || e.name !== 'AbortError') avviso(e && e.name === 'NotAllowedError' ? 'Tocca di nuovo per salvare' : 'Non riesco: tieni premuta la foto e scegli Salva', 4000);
+    } finally { btn.disabled = false; }
+  }
+  const btnUna = h('button', { class: 'btn', type: 'button' }, valide.length > 1 ? 'Salva questa foto' : 'Salva in galleria');
+  btnUna.addEventListener('click', () => {
+    const i = carte.indexOf(ordine()[0]);
+    const o = valide.find(v => v.i === i) || valide[0];
+    salva([o], btnUna);
+  });
+  const riga = h('div', { class: 'btn-riga centro' }, btnUna);
+  if (valide.length > 1) {
+    const btnTutte = h('button', { class: 'btn secondario', type: 'button' }, `Salva tutte (${valide.length})`);
+    btnTutte.addEventListener('click', () => salva(valide, btnTutte));
+    riga.append(btnTutte);
+  }
+  el.append(riga);
+}
 
 function grattaECopri(cv, box, fatto) {
   const r = box.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
