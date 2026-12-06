@@ -26,7 +26,7 @@ const PER = C.per || '';
 const ID = C.id || location.pathname.replace(/index\.html$/, '');
 const HA25 = !!GIORNI[25];
 const N = HA25 ? 25 : 24;
-const GIOCHI = new Set(['quiz', 'memory', 'indovinello']);
+const GIOCHI = new Set(['quiz', 'memory', 'indovinello', 'impiccato']);
 
 /* ---------- utilità ---------- */
 function h(tag, props, ...figli) {
@@ -158,8 +158,18 @@ const MOTIVI = [
   '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 13c-2-4-6-5-9-4 1 1 1 3 0 4 2 0 3 1 3 3 1-1 3-1 4 0 0-1 1-2 2-3zM12 13c2-4 6-5 9-4-1 1-1 3 0 4-2 0-3 1-3 3-1-1-3-1-4 0 0-1-1-2-2-3z"/><circle cx="10.4" cy="12.2" r="1.7"/><circle cx="13.6" cy="12.2" r="1.7"/><circle cx="12" cy="9.8" r="1.7"/></svg>'
 ];
 const SVG_SPRITZ = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M9 5h22l-1.4 14c-.6 6-4.6 9.4-9.6 9.4S11 25 10.4 19z" fill="rgba(255,255,255,.55)" stroke="#7a3a12" stroke-width="1.4"/><path d="M10.1 12h19.8l-.9 7c-.6 5.2-4 8.1-9 8.1s-8.4-2.9-9-8.1z" fill="#f2611c"/><rect x="13" y="14" width="4" height="4" rx="1" fill="rgba(255,255,255,.7)"/><rect x="20" y="16" width="4" height="4" rx="1" fill="rgba(255,255,255,.6)" transform="rotate(14 22 18)"/><path d="M24 2l-3 24" stroke="#2b8a3e" stroke-width="1.8" stroke-linecap="round"/><circle cx="30" cy="9" r="5.2" fill="#ffb347" stroke="#ea7a00" stroke-width="1.3"/><path d="M30 4.6v8.8M25.6 9h8.8M27 6l6 6M33 6l-6 6" stroke="#ea7a00" stroke-width=".7"/><rect x="19" y="28" width="2" height="12" fill="#7a3a12" opacity=".55"/><ellipse cx="20" cy="41.5" rx="8" ry="2.2" fill="#7a3a12" opacity=".55"/></svg>';
-const ICONE = { scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const SVG_BISCOTTO = '<svg viewBox="0 0 200 224"><defs><linearGradient id="bz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d98a45"/><stop offset="1" stop-color="#b8682c"/></linearGradient></defs>'
+  + '<g fill="url(#bz)" stroke="#8a4a1c" stroke-width="3" stroke-linejoin="round">'
+  + '<g data-pezzo="gamba-s"><rect x="60" y="138" width="34" height="72" rx="17" transform="rotate(12 77 174)"/><path d="M58 196l6 4 6-4 6 4 6-4 6 4" transform="rotate(12 77 174)" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>'
+  + '<g data-pezzo="gamba-d"><rect x="106" y="138" width="34" height="72" rx="17" transform="rotate(-12 123 174)"/><path d="M106 196l6 4 6-4 6 4 6-4 6 4" transform="rotate(-12 123 174)" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>'
+  + '<g data-pezzo="braccio-s"><rect x="14" y="88" width="62" height="32" rx="16" transform="rotate(20 45 104)"/><path d="M24 94l-4 6 4 6-4 6 4 6" transform="rotate(20 45 104)" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>'
+  + '<g data-pezzo="braccio-d"><rect x="124" y="88" width="62" height="32" rx="16" transform="rotate(-20 155 104)"/><path d="M176 94l4 6-4 6 4 6-4 6" transform="rotate(-20 155 104)" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></g>'
+  + '<g data-pezzo="busto"><rect x="62" y="74" width="76" height="90" rx="32"/></g>'
+  + '<g data-pezzo="testa"><circle cx="100" cy="46" r="34"/><circle cx="88" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="112" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="80" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><circle cx="120" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><path d="M87 55q13 12 26 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>'
+  + '</g><g data-pezzo="busto-deco"><circle cx="100" cy="96" r="6" fill="#e03131"/><circle cx="100" cy="118" r="6" fill="#fff"/><circle cx="100" cy="140" r="6" fill="#2f9e44"/>'
+  + '<path d="M84 80l8 6 8-6 8 6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+const ICONE = { impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -875,6 +885,86 @@ const RENDER = {
     });
     matrice.addEventListener('pointerup', () => { if (x0 != null) { x0 = null; strappa(); } });
     matrice.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); strappa(); } });
+  },
+
+  /* impiccato col biscotto: a ogni errore se ne mangia un pezzo (gambe, braccia, testa) */
+  impiccato(d, x) {
+    const frase = String(d.frase || 'BUON NATALE').toUpperCase();
+    /* ultimo morso: testa e busto insieme, del biscotto non resta niente */
+    const pezziOrdine = [['gamba-s'], ['gamba-d'], ['braccio-s'], ['braccio-d'], ['testa', 'busto', 'busto-deco']];
+    const maxErr = pezziOrdine.length;
+    if (d.testo) x.el.append(paragrafi(d.testo, 'nota'));
+    const biscotto = h('div', { class: 'ip-biscotto', html: SVG_BISCOTTO, 'aria-hidden': 'true' });
+    const morsi = h('p', { class: 'ip-morsi' });
+    const fraseEl = h('div', { class: 'ip-frase', 'aria-live': 'polite' });
+    const tastiera = h('div', { class: 'ip-tastiera' });
+    const esito = h('div', { class: 'ip-esito' });
+    x.el.append(h('div', { class: 'ip-scena' }, biscotto, morsi), fraseEl, tastiera, esito);
+    let trovate, errori, finita;
+    const lettere = new Set([...frase].filter(c => /[A-Z]/.test(c)));
+    function disegnaFrase() {
+      fraseEl.replaceChildren(...frase.split(' ').map(par => h('span', { class: 'ip-parola' },
+        [...par].map(c => /[A-Z]/.test(c) ? h('span', { class: 'ip-lettera' + (trovate.has(c) ? ' vista' : '') }, trovate.has(c) ? c : '') : h('span', { class: 'ip-segno' }, c)))));
+    }
+    function aggiornaMorsi() {
+      const r = maxErr - errori;
+      morsi.textContent = r === maxErr ? 'Biscotto intero: hai 5 morsi a disposizione' : r > 0 ? `Morsi rimasti: ${r}` : 'Biscotto finito!';
+    }
+    function mangia(n) {
+      const pezzi = (pezziOrdine[n] || []).map(id => biscotto.querySelector(`[data-pezzo="${id}"]`)).filter(Boolean);
+      if (!pezzi.length) return;
+      pezzi.forEach((pz, k) => {
+        if (RIDOTTO) { pz.classList.add('mangiato'); return; }
+        pz.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.08) rotate(-6deg)', opacity: 1, offset: .25 }, { transform: 'scale(.4) translateY(-14px)', opacity: 0 }], { duration: 520, delay: k ? 160 : 0, easing: 'ease-in', fill: 'forwards' })
+          .finished.then(() => pz.classList.add('mangiato'), () => pz.classList.add('mangiato'));
+      });
+      const r = pezzi[0].getBoundingClientRect();
+      FX.scintille(r.left + r.width / 2, r.top + r.height / 2, 10);
+      const gnam = h('span', { class: 'ip-gnam' }, 'Gnam!');
+      biscotto.append(gnam); setTimeout(() => gnam.remove(), 900);
+    }
+    function prova(c, btn) {
+      if (finita || btn.disabled) return;
+      btn.disabled = true;
+      if (lettere.has(c)) {
+        trovate.add(c); btn.classList.add('si'); Suono.giusto(); disegnaFrase();
+        if ([...lettere].every(l => trovate.has(l))) vinto();
+      } else {
+        btn.classList.add('no'); Suono.errore(); vibra(40); mangia(errori); errori++; aggiornaMorsi();
+        if (errori >= maxErr) perso();
+      }
+    }
+    function vinto() {
+      finita = true;
+      [...tastiera.children].forEach(b => { b.disabled = true; });
+      const r = fraseEl.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top, { n: 70 }); Suono.vittoria();
+      esito.replaceChildren(h('p', { class: 'ip-titolo' }, d.titoloVinto || 'Indovinato! 🎉'));
+      if (d.testoVinto) esito.append(paragrafi(d.testoVinto));
+      x.fine();
+    }
+    function perso() {
+      finita = true;
+      [...tastiera.children].forEach(b => { b.disabled = true; });
+      esito.replaceChildren(h('p', { class: 'ip-titolo' }, d.titoloPerso || 'Biscotto finito! 🍪'),
+        paragrafi(d.testoPerso || 'Il biscotto è stato mangiato tutto… ma in cucina ce n\'è un altro.'),
+        h('div', { class: 'btn-riga centro' }, h('button', { class: 'btn', type: 'button', onclick: inizia }, 'Riprova con un biscotto nuovo')));
+    }
+    function inizia() {
+      trovate = new Set(); errori = 0; finita = false;
+      biscotto.querySelectorAll('[data-pezzo]').forEach(p => { p.classList.remove('mangiato'); p.getAnimations().forEach(a => a.cancel()); });
+      tastiera.replaceChildren(...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => {
+        const b = h('button', { class: 'ip-tasto', type: 'button', 'aria-label': 'Lettera ' + c }, c);
+        b.addEventListener('click', () => prova(c, b));
+        return b;
+      }));
+      esito.replaceChildren(); disegnaFrase(); aggiornaMorsi();
+    }
+    if (memoria.ha('completati', x.chiave)) {
+      trovate = new Set(lettere); errori = 0; finita = true; disegnaFrase(); morsi.textContent = 'Già indovinato 🎉';
+      tastiera.remove();
+      return;
+    }
+    inizia();
   },
 
   /* scherzo: domande con foto, risposte da ritentare, trabocchetto con risposta extra */

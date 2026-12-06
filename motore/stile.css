@@ -517,3 +517,25 @@ body.con-barra .foglio{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
 .sc-foto{margin:.2rem 0 .9rem}
 .sc-foto img{display:block;width:100%;border-radius:12px;box-shadow:0 6px 16px -8px rgba(0,0,0,.4)}
 .q-opz.q-extra{border-style:dashed;border-color:var(--accento);font-weight:600}
+/* impiccato col biscotto */
+.ip-scena{display:grid;justify-items:center;margin:.2rem 0 .6rem}
+.ip-biscotto{position:relative;width:150px;height:168px}
+.ip-biscotto svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 6px 8px rgba(80,40,10,.25))}
+.ip-biscotto [data-pezzo]{transform-box:fill-box;transform-origin:center}
+.ip-biscotto .mangiato{opacity:0}
+.ip-gnam{position:absolute;top:30%;left:50%;transform:translateX(-50%);font:700 1.5rem/1 var(--f-mano);color:var(--accento);pointer-events:none;animation:ipGnam .9s ease-out forwards}
+@keyframes ipGnam{from{opacity:0;transform:translate(-50%,8px) scale(.8)}25%{opacity:1;transform:translate(-50%,0) scale(1.1)}to{opacity:0;transform:translate(-50%,-26px)}}
+.ip-morsi{margin:.3rem 0 0;font-size:.88rem;color:var(--tenue)}
+.ip-frase{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1rem;margin:.4rem 0 1rem}
+.ip-parola{display:inline-flex;gap:4px;white-space:nowrap}
+.ip-lettera{display:grid;place-items:end center;width:1.55rem;height:2rem;border-bottom:3px solid var(--inchiostro);font:400 1.35rem/1 var(--f-display);color:var(--inchiostro)}
+.ip-lettera.vista{animation:ipVista .35s ease-out}
+@keyframes ipVista{from{transform:translateY(-6px);opacity:0}}
+.ip-tastiera{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.ip-tasto{min-height:44px;border-radius:10px;border:1.5px solid var(--linea);background:#fff;color:var(--inchiostro);font:600 1.05rem/1 var(--f-testo);cursor:pointer;touch-action:manipulation}
+.ip-tasto.si{background:#E8F5EB;border-color:#3E9B57;color:#2b6b3c}
+.ip-tasto.no{background:#FBEAEA;border-color:var(--accento);color:var(--accento);text-decoration:line-through}
+.ip-tasto:disabled{cursor:default}
+.ip-esito{text-align:center}
+.ip-titolo{margin:.9rem 0 .2rem;font:500 1.6rem/1.2 var(--f-mano);color:var(--accento)}
+@media (prefers-reduced-motion:reduce){.ip-gnam,.ip-lettera.vista{animation:none}}
