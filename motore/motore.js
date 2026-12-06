@@ -158,8 +158,8 @@ const MOTIVI = [
   '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 13c-2-4-6-5-9-4 1 1 1 3 0 4 2 0 3 1 3 3 1-1 3-1 4 0 0-1 1-2 2-3zM12 13c2-4 6-5 9-4-1 1-1 3 0 4-2 0-3 1-3 3-1-1-3-1-4 0 0-1-1-2-2-3z"/><circle cx="10.4" cy="12.2" r="1.7"/><circle cx="13.6" cy="12.2" r="1.7"/><circle cx="12" cy="9.8" r="1.7"/></svg>'
 ];
 const SVG_SPRITZ = '<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M9 5h22l-1.4 14c-.6 6-4.6 9.4-9.6 9.4S11 25 10.4 19z" fill="rgba(255,255,255,.55)" stroke="#7a3a12" stroke-width="1.4"/><path d="M10.1 12h19.8l-.9 7c-.6 5.2-4 8.1-9 8.1s-8.4-2.9-9-8.1z" fill="#f2611c"/><rect x="13" y="14" width="4" height="4" rx="1" fill="rgba(255,255,255,.7)"/><rect x="20" y="16" width="4" height="4" rx="1" fill="rgba(255,255,255,.6)" transform="rotate(14 22 18)"/><path d="M24 2l-3 24" stroke="#2b8a3e" stroke-width="1.8" stroke-linecap="round"/><circle cx="30" cy="9" r="5.2" fill="#ffb347" stroke="#ea7a00" stroke-width="1.3"/><path d="M30 4.6v8.8M25.6 9h8.8M27 6l6 6M33 6l-6 6" stroke="#ea7a00" stroke-width=".7"/><rect x="19" y="28" width="2" height="12" fill="#7a3a12" opacity=".55"/><ellipse cx="20" cy="41.5" rx="8" ry="2.2" fill="#7a3a12" opacity=".55"/></svg>';
-const ICONE = { grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const ICONE = { scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -875,6 +875,64 @@ const RENDER = {
     });
     matrice.addEventListener('pointerup', () => { if (x0 != null) { x0 = null; strappa(); } });
     matrice.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); strappa(); } });
+  },
+
+  /* scherzo: domande con foto, risposte da ritentare, trabocchetto con risposta extra */
+  scherzo(d, x) {
+    const dom = d.domande || [];
+    let i = 0;
+    if (d.testo) x.el.append(paragrafi(d.testo, 'nota'));
+    const prog = h('div', { class: 'q-progresso' }, dom.map(() => h('span', { class: 'q-punto' })));
+    const area = h('div', { class: 'q-area', 'aria-live': 'polite' });
+    x.el.append(prog, area);
+    function mostra() {
+      const q = dom[i];
+      area.replaceChildren();
+      const opz = h('div', { class: 'q-opzioni' });
+      const commento = h('p', { class: 'q-commento', hidden: true });
+      const avanti = h('button', { class: 'btn', type: 'button', hidden: true, style: { marginTop: '1rem' } }, i < dom.length - 1 ? 'Domanda successiva' : 'Vedi il risultato');
+      let errori = 0, extraMesso = false;
+      const giusto = b => {
+        [...opz.children].forEach(bb => { bb.disabled = true; });
+        b.classList.add('giusta'); Suono.giusto();
+        const r = b.getBoundingClientRect(); FX.scintille(r.right - 30, r.top + r.height / 2, 14);
+        prog.children[i].classList.add('fatto');
+        commento.textContent = q.commento || 'Esatto!'; commento.hidden = false; avanti.hidden = false;
+      };
+      const sbagliato = b => {
+        errori++;
+        b.disabled = true; b.classList.add('sbagliata'); Suono.errore(); vibra(40); b.animate(SCUOTI, 400);
+        let msg = q.sbagliato || 'No! Riprova 😄';
+        if (q.extra && !extraMesso) {
+          extraMesso = true; msg = q.dopoErrore || msg;
+          const e = h('button', { class: 'q-opz q-extra', type: 'button' }, q.extra);
+          e.addEventListener('click', () => giusto(e));
+          opz.append(e);
+          e.animate([{ opacity: 0, transform: 'translateY(8px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'ease-out' });
+        } else if (q.extra) msg = q.ancora || 'Ancora no! 🙈';
+        commento.textContent = msg; commento.hidden = false;
+        commento.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 });
+      };
+      (q.opzioni || []).forEach((testo, k) => {
+        const b = h('button', { class: 'q-opz', type: 'button' }, testo);
+        b.addEventListener('click', () => (q.giusta != null && k === q.giusta ? giusto(b) : sbagliato(b)));
+        opz.append(b);
+      });
+      avanti.addEventListener('click', () => { i++; i < dom.length ? mostra() : finale(); });
+      area.append(h('p', { class: 'q-numero' }, `Domanda ${i + 1} di ${dom.length}`),
+        q.foto ? h('figure', { class: 'sc-foto' }, h('img', { src: q.foto, alt: '', decoding: 'async' })) : null,
+        h('p', { class: 'q-domanda' }, q.domanda), opz, commento, avanti);
+      area.animate([{ opacity: 0, transform: 'translateX(14px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
+      x.el.closest('.scheda-corpo')?.scrollTo({ top: 0, behavior: RIDOTTO ? 'auto' : 'smooth' });
+    }
+    function finale() {
+      area.replaceChildren();
+      const f = d.finale || {};
+      area.append(h('p', { class: 'q-esito', style: { fontSize: '2rem' } }, f.titolo || 'Scherzetto!'), paragrafi(f.testo || ''));
+      const r = area.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top + 30, { n: 60 }); Suono.vittoria();
+      x.fine();
+    }
+    if (dom.length) mostra();
   },
 
   quiz(d, x) {
