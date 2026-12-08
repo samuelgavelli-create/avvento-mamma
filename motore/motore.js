@@ -26,7 +26,7 @@ const PER = C.per || '';
 const ID = C.id || location.pathname.replace(/index\.html$/, '');
 const HA25 = !!GIORNI[25];
 const N = HA25 ? 25 : 24;
-const GIOCHI = new Set(['quiz', 'memory', 'indovinello', 'impiccato']);
+const GIOCHI = new Set(['quiz', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
 
 /* ---------- utilità ---------- */
 function h(tag, props, ...figli) {
@@ -168,8 +168,8 @@ const SVG_BISCOTTO = '<svg viewBox="0 0 200 224"><defs><linearGradient id="bz" x
   + '<g data-pezzo="testa"><circle cx="100" cy="46" r="34"/><circle cx="88" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="112" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="80" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><circle cx="120" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><path d="M87 55q13 12 26 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>'
   + '</g><g data-pezzo="busto-deco"><circle cx="100" cy="96" r="6" fill="#e03131"/><circle cx="100" cy="118" r="6" fill="#fff"/><circle cx="100" cy="140" r="6" fill="#2f9e44"/>'
   + '<path d="M84 80l8 6 8-6 8 6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-const ICONE = { impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const ICONE = { lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -887,6 +887,302 @@ const RENDER = {
     matrice.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); strappa(); } });
   },
 
+  /* lotteria: trova il biglietto vincente con gli indizi; tentativi limitati e ricordati */
+  lotteria(d, x) {
+    const big = d.biglietti || [];
+    const vin = String(d.vincente || '');
+    const maxT = d.tentativi || 2;
+    const tutti = memoria.get('lotteria', {});
+    const st = tutti[x.chiave] || { sbagliati: [], esito: '' };
+    const salva = () => { const m = memoria.get('lotteria', {}); m[x.chiave] = st; memoria.set('lotteria', m); };
+    if (d.testo) x.el.append(paragrafi(d.testo, 'nota'));
+    if (d.indizi && d.indizi.length) x.el.append(h('div', { class: 'lt-indizi' }, h('p', { class: 'lt-indizi-tit' }, 'Gli indizi (tutti veri per il vincente)'),
+      h('ol', null, d.indizi.map(t => h('li', null, t)))));
+    const info = h('p', { class: 'lt-info', 'aria-live': 'polite' });
+    const griglia = h('div', { class: 'lt-griglia' });
+    const controlla = h('button', { class: 'btn', type: 'button', hidden: true }, 'Controlla il biglietto');
+    const esito = h('div', { class: 'lt-esito' });
+    x.el.append(info, griglia, h('div', { class: 'btn-riga centro' }, controlla), esito);
+    let scelto = null;
+    const carte = big.map(b => {
+      const el = h('button', { class: 'lt-biglietto', type: 'button', 'aria-label': `Biglietto serie ${b.serie} numero ${b.numero}` },
+        h('span', { class: 'lt-matrice' }, h('span', null, 'Serie'), h('strong', null, b.serie)),
+        h('span', { class: 'lt-corpo' }, h('small', null, d.nome || 'Lotteria di Natale'), h('strong', { class: 'lt-numero' }, b.numero)),
+        h('span', { class: 'lt-timbro' }));
+      el.addEventListener('click', () => {
+        if (st.esito || el.disabled) return;
+        Suono.tick();
+        carte.forEach(c => c.el.classList.toggle('scelto', c.el === el));
+        scelto = b; controlla.hidden = false; controlla.textContent = `Controlla il biglietto ${b.serie} ${b.numero}`;
+      });
+      return { b, el };
+    });
+    griglia.append(...carte.map(c => c.el));
+    const timbra = (c, vinc) => { c.el.classList.add(vinc ? 'vincente' : 'perdente'); c.el.querySelector('.lt-timbro').textContent = vinc ? 'Vincente' : 'Non vincente'; c.el.disabled = !vinc; };
+    function aggiornaInfo() {
+      const r = maxT - st.sbagliati.length;
+      info.textContent = st.esito === 'vinto' ? 'Biglietto vincente trovato! 🎉' : st.esito === 'perso' ? 'Tentativi finiti' : `Scegli un biglietto: ${r === 1 ? 'ti resta 1 tentativo' : `hai ${r} tentativi`}`;
+    }
+    function vinto(anim) {
+      st.esito = 'vinto'; controlla.hidden = true;
+      carte.forEach(c => { c.el.classList.remove('scelto'); if (c.b.serie === vin) timbra(c, true); else c.el.disabled = true; });
+      esito.replaceChildren(h('p', { class: 'lt-titolo' }, d.titoloVinto || 'Hai trovato il biglietto vincente! 🎉'), d.testoVinto ? paragrafi(d.testoVinto) : '');
+      if (anim) { const r = griglia.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top + 30, { n: 90 }); Suono.vittoria(); }
+      aggiornaInfo();
+      if (anim || !memoria.ha('completati', x.chiave)) x.fine(); /* riaprendo, il premio lo mostra già il motore */
+    }
+    function perso() {
+      st.esito = 'perso'; controlla.hidden = true;
+      carte.forEach(c => { c.el.classList.remove('scelto'); c.el.disabled = true; });
+      esito.replaceChildren(h('p', { class: 'lt-titolo' }, d.titoloPerso || 'Tentativi finiti 😢'), paragrafi(d.testoPerso || 'Niente premio stavolta.'));
+      aggiornaInfo();
+    }
+    controlla.addEventListener('click', () => {
+      if (!scelto || st.esito) return;
+      const c = carte.find(k => k.b === scelto);
+      if (scelto.serie === vin) { salva(); st.esito = 'vinto'; salva(); return vinto(true); }
+      st.sbagliati.push(scelto.serie); timbra(c, false); c.el.classList.remove('scelto'); c.el.animate(SCUOTI, 400); Suono.errore(); vibra(50);
+      scelto = null; controlla.hidden = true;
+      if (st.sbagliati.length >= maxT) { st.esito = 'perso'; salva(); return perso(); }
+      salva(); aggiornaInfo();
+      esito.replaceChildren(h('p', { class: 'lt-riprova' }, d.sbagliato || 'Non è questo! Rileggi bene gli indizi…'));
+    });
+    st.sbagliati.forEach(s => { const c = carte.find(k => k.b.serie === s); if (c) timbra(c, false); });
+    if (st.esito === 'vinto' || memoria.ha('completati', x.chiave)) vinto(false);
+    else if (st.esito === 'perso') perso();
+    else aggiornaInfo();
+  },
+
+  /* minigioco "attraversa la strada" (stile Crossy Road) a tema Natale: un errore e si ricomincia da capo */
+  attraversa(d, x) {
+    const W = 9, VR = 9;
+    const CORSIE = d.corsie || [
+      { t: 'neve' },
+      { t: 'strada', v: 2.1, len: [1.6, 1.8], gap: [2.4, 3.2] },
+      { t: 'strada', v: -2.8, len: [1.6, 2.2], gap: [2.8, 3.6] },
+      { t: 'neve', alberi: [1, 6] },
+      { t: 'fiume', v: 1.3, len: [2.2, 2.8], gap: [1.6, 2.2] },
+      { t: 'fiume', v: -1.8, len: [2.0, 2.6], gap: [1.8, 2.4] },
+      { t: 'fiume', v: 1.6, len: [1.9, 2.5], gap: [1.8, 2.4] },
+      { t: 'neve', alberi: [0, 3, 7] },
+      { t: 'strada', v: -3.3, len: [2.2, 2.4], gap: [3.2, 4.2], slitta: true },
+      { t: 'strada', v: 2.5, len: [1.6, 1.8], gap: [2.4, 3.0] },
+      { t: 'strada', v: -3.7, len: [1.6, 1.8], gap: [3.2, 4.2] },
+      { t: 'neve', alberi: [2, 5, 8] },
+      { t: 'fiume', v: -2.0, len: [1.9, 2.4], gap: [1.8, 2.4] },
+      { t: 'fiume', v: 2.4, len: [1.8, 2.2], gap: [1.8, 2.2] },
+      { t: 'arrivo' }
+    ];
+    const R = CORSIE.length, ARRIVO = R - 1;
+    if (d.testo) x.el.append(paragrafi(d.testo, 'nota'));
+    const hud = h('p', { class: 'at-hud' });
+    const cv = h('canvas', { class: 'at-canvas', 'aria-label': 'Minigioco: porta l\'elfo fino al regalo' });
+    const tasto = (dir, etichetta, cls) => {
+      const b = h('button', { class: 'at-tasto ' + (cls || ''), type: 'button', 'aria-label': etichetta }, { su: '▲', giu: '▼', sx: '◀', dx: '▶' }[dir]);
+      b.addEventListener('pointerdown', e => { e.preventDefault(); muovi(dir); });
+      return b;
+    };
+    const comandi = h('div', { class: 'at-comandi' }, h('span'), tasto('su', 'Avanti', 'grande'), h('span'), tasto('sx', 'Sinistra'), tasto('giu', 'Indietro'), tasto('dx', 'Destra'));
+    const esito = h('div', { class: 'at-esito' });
+    x.el.append(hud, cv, comandi, h('p', { class: 'suggerimento' }, 'Tocca ▲ (o il gioco) per avanzare, scorri o usa le frecce per spostarti'), esito);
+
+    /* livello: sempre uguale a ogni tentativo (generatore con seme) */
+    function genera() {
+      let seme = 20261208;
+      const rnd = () => { seme = (seme + 0x6D2B79F5) | 0; let t = Math.imul(seme ^ (seme >>> 15), 1 | seme); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      const tra = ([a, b]) => a + rnd() * (b - a);
+      return CORSIE.map(c => {
+        if (c.t !== 'strada' && c.t !== 'fiume') return { ...c, ogg: [] };
+        const ogg = []; let pos = -3 + rnd() * 2;
+        while (pos < W + 3) { const len = tra(c.len); ogg.push({ x: pos, len, col: Math.floor(rnd() * 3) }); pos += len + tra(c.gap); }
+        return { ...c, ogg, giro: pos + 3 };
+      });
+    }
+    let corsie, P, cam, stato, tentativi = 0, ultimo = 0, morte = null, raf = 0, coda = null;
+    const S = { get P() { return P; }, get corsie() { return corsie; }, get stato() { return stato; }, W, ARRIVO };
+    function nuovo() {
+      corsie = genera();
+      P = { c: 4, r: 0, x: 4, salto: 0, da: null };
+      cam = 0; stato = 'gioco'; morte = null; coda = null;
+      tentativi++; aggiornaHud();
+    }
+    function aggiornaHud() { hud.textContent = `Tentativo ${tentativi} · Riga ${P.r} di ${ARRIVO}`; }
+    const bloccata = (r, c) => (corsie[r].alberi || []).includes(c);
+    function muovi(dir) {
+      if (stato !== 'gioco') return;
+      if (P.salto > 0) { coda = dir; return; }
+      let r = P.r, c = Math.round(P.x);
+      if (dir === 'su') r++; else if (dir === 'giu') r--; else if (dir === 'sx') c--; else c++;
+      if (r < 0 || r > ARRIVO || c < 0 || c > W - 1) return;
+      if (bloccata(r, c)) { Suono.tick(); return; }
+      const sulFiume = corsie[r].t === 'fiume';
+      const nx = (dir === 'sx' || dir === 'dx') && corsie[P.r].t === 'fiume' && sulFiume ? P.x + (dir === 'dx' ? 1 : -1) : c;
+      P.da = { x: P.x, r: P.r }; P.r = r; P.x = nx; P.c = c; P.salto = 0.13;
+      Suono.tick(); aggiornaHud();
+    }
+    function muori(tipo) {
+      if (stato !== 'gioco') return;
+      stato = 'morto'; morte = { tipo, t: 0 }; Suono.errore(); vibra(60);
+      setTimeout(() => { if (cv.isConnected) nuovo(); }, 1300);
+    }
+    function vinci() {
+      stato = 'vinto'; Suono.vittoria();
+      const r = cv.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top + 40, { n: 90 });
+      esito.replaceChildren(h('p', { class: 'at-titolo' }, d.titoloVinto || 'Ce l\'hai fatta! 🎉'),
+        paragrafi(d.testoVinto || `Traversata completata al tentativo numero ${tentativi}.`));
+      x.fine();
+    }
+    function sicuro(r, px) {
+      const c = corsie[r];
+      if (c.t === 'strada') return !c.ogg.some(o => px + 0.3 > o.x + 0.08 && px - 0.3 < o.x + o.len - 0.08);
+      if (c.t === 'fiume') return c.ogg.some(o => px > o.x - 0.15 && px < o.x + o.len + 0.15);
+      return true;
+    }
+    function aggiorna(dt) {
+      corsie.forEach(c => c.ogg.forEach(o => {
+        o.x += c.v * dt;
+        if (c.v > 0 && o.x > W + 3) o.x -= c.giro;
+        if (c.v < 0 && o.x + o.len < -3) o.x += c.giro;
+      }));
+      if (stato !== 'gioco') { if (morte) morte.t += dt; return; }
+      if (P.salto > 0) {
+        P.salto -= dt;
+        if (P.salto <= 0) {
+          P.salto = 0; P.da = null;
+          if (P.r === ARRIVO) return vinci();
+          if (coda) { const q = coda; coda = null; muovi(q); }
+        }
+        return;
+      }
+      const c = corsie[P.r];
+      if (c.t === 'fiume') {
+        const sotto = c.ogg.find(o => P.x > o.x - 0.15 && P.x < o.x + o.len + 0.15);
+        if (!sotto) return muori('acqua');
+        P.x += c.v * dt;
+        if (P.x < -0.45 || P.x > W - 0.55) return muori('fuori');
+      } else if (c.t === 'strada' && !sicuro(P.r, P.x)) return muori(c.slitta ? 'slitta' : 'auto');
+    }
+    /* ---- disegno ---- */
+    let g, cell, Wpx, Hpx;
+    function misura() {
+      const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+      Wpx = cv.clientWidth || 300; cell = Wpx / W; Hpx = cell * VR;
+      cv.style.height = Hpx + 'px'; cv.width = Math.round(Wpx * dpr); cv.height = Math.round(Hpx * dpr);
+      g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const rr = (x0, y0, w, hh, r) => { g.beginPath(); g.roundRect ? g.roundRect(x0, y0, w, hh, r) : g.rect(x0, y0, w, hh); };
+    const yDi = r => (VR - 1 - (r - cam)) * cell;
+    function albero(cx, cy, s) {
+      g.fillStyle = '#6b4226'; g.fillRect(cx - s * .08, cy + s * .22, s * .16, s * .18);
+      g.fillStyle = '#1f7a3a';
+      [[.42, .05], [.34, -.12], [.25, -.28]].forEach(([w, oy]) => { g.beginPath(); g.moveTo(cx, cy + oy * s - s * .2); g.lineTo(cx - w * s, cy + oy * s + s * .25); g.lineTo(cx + w * s, cy + oy * s + s * .25); g.closePath(); g.fill(); });
+      g.fillStyle = '#ffd43b'; g.beginPath(); g.arc(cx, cy - s * .47, s * .06, 0, 7); g.fill();
+    }
+    function veicolo(o, c, y) {
+      const x0 = o.x * cell, w = o.len * cell, hh = cell * .7, y0 = y + cell * .15;
+      if (c.slitta) {
+        g.fillStyle = '#b02a2a'; rr(x0 + w * .08, y0, w * .84, hh * .78, 8); g.fill();
+        g.fillStyle = '#ffd43b'; g.fillRect(x0 + w * .1, y0 + hh * .62, w * .8, 3);
+        g.strokeStyle = '#d9a400'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x0, y0 + hh * .95); g.lineTo(x0 + w, y0 + hh * .95); g.stroke();
+        g.fillStyle = '#7a4b2a'; rr(x0 + w * .3, y0 - hh * .15, w * .4, hh * .35, 4); g.fill();
+        g.fillStyle = '#e03131'; g.beginPath(); g.arc(x0 + w * .5, y0 - hh * .2, hh * .16, 0, 7); g.fill();
+        return;
+      }
+      const col = ['#d63939', '#2f9e44', '#1c7ed6'][o.col];
+      g.fillStyle = 'rgba(0,0,0,.25)'; rr(x0 + 3, y0 + 4, w - 4, hh, 8); g.fill();
+      g.fillStyle = col; rr(x0, y0, w, hh, 8); g.fill();
+      g.fillStyle = 'rgba(210,235,255,.9)'; const fx = c.v > 0 ? x0 + w * .62 : x0 + w * .12; rr(fx, y0 + hh * .18, w * .26, hh * .64, 4); g.fill();
+      albero(x0 + w * (c.v > 0 ? .32 : .68), y0 + hh * .32, hh * .62);
+    }
+    function lastra(o, y) {
+      const x0 = o.x * cell, w = o.len * cell;
+      g.fillStyle = '#d7f1ff'; rr(x0, y + cell * .14, w, cell * .72, 10); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.85)'; rr(x0 + 5, y + cell * .2, w - 10, cell * .18, 6); g.fill();
+    }
+    function elfo(px, py, s) {
+      g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(px, py + s * .42, s * .3, s * .1, 0, 0, 7); g.fill();
+      g.fillStyle = '#2b8a3e'; rr(px - s * .26, py - s * .02, s * .52, s * .42, 7); g.fill();
+      g.fillStyle = '#ffd43b'; g.fillRect(px - s * .26, py + s * .14, s * .52, s * .06);
+      g.fillStyle = '#f6c9a0'; g.beginPath(); g.arc(px, py - s * .14, s * .2, 0, 7); g.fill();
+      g.fillStyle = '#222'; g.beginPath(); g.arc(px - s * .07, py - s * .15, s * .03, 0, 7); g.arc(px + s * .07, py - s * .15, s * .03, 0, 7); g.fill();
+      g.fillStyle = '#e03131'; g.beginPath(); g.moveTo(px - s * .22, py - s * .24); g.lineTo(px + s * .22, py - s * .24); g.lineTo(px + s * .3, py - s * .62); g.closePath(); g.fill();
+      g.fillStyle = '#fff'; g.fillRect(px - s * .23, py - s * .28, s * .46, s * .07); g.beginPath(); g.arc(px + s * .3, py - s * .62, s * .07, 0, 7); g.fill();
+    }
+    function regalo(cx, cy, s) {
+      g.fillStyle = '#e03131'; rr(cx - s * .38, cy - s * .2, s * .76, s * .56, 5); g.fill();
+      g.fillStyle = '#c92a2a'; g.fillRect(cx - s * .42, cy - s * .3, s * .84, s * .16);
+      g.fillStyle = '#ffd43b'; g.fillRect(cx - s * .06, cy - s * .3, s * .12, s * .66);
+      g.beginPath(); g.ellipse(cx - s * .14, cy - s * .38, s * .14, s * .08, -.5, 0, 7); g.ellipse(cx + s * .14, cy - s * .38, s * .14, s * .08, .5, 0, 7); g.fill();
+    }
+    function disegna(t) {
+      const target = Math.max(0, Math.min(R - VR, P.r - 2));
+      cam += (target - cam) * Math.min(1, 0.15);
+      g.clearRect(0, 0, Wpx, Hpx);
+      for (let r = Math.floor(cam) - 1; r <= Math.ceil(cam) + VR; r++) {
+        if (r < 0 || r >= R) continue;
+        const c = corsie[r], y = yDi(r);
+        if (c.t === 'strada') {
+          g.fillStyle = '#4a4f57'; g.fillRect(0, y, Wpx, cell);
+          g.fillStyle = 'rgba(255,255,255,.55)'; for (let k = 0; k < W; k++) g.fillRect(k * cell + cell * .3, y + cell * .48, cell * .4, 2);
+        } else if (c.t === 'fiume') {
+          g.fillStyle = '#4dabf7'; g.fillRect(0, y, Wpx, cell);
+          g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1.5;
+          for (let k = 0; k < W + 1; k++) { const ox = ((t * 0.0004 * c.v * cell) % cell + cell) % cell; g.beginPath(); g.arc(k * cell + ox - cell / 2, y + cell * .55, cell * .18, Math.PI * 1.1, Math.PI * 1.9); g.stroke(); }
+        } else {
+          g.fillStyle = c.t === 'arrivo' ? '#fff4d6' : (r % 2 ? '#f4f9ff' : '#e9f3fb'); g.fillRect(0, y, Wpx, cell);
+          g.fillStyle = 'rgba(160,190,215,.45)'; for (let k = 0; k < 6; k++) { g.beginPath(); g.arc(((k * 53 + r * 31) % 100) / 100 * Wpx, y + ((k * 37 + r * 17) % 100) / 100 * cell, 1.6, 0, 7); g.fill(); }
+          (c.alberi || []).forEach(col => albero(col * cell + cell / 2, y + cell * .55, cell * .9));
+          if (c.t === 'arrivo') for (let k = 0; k < W; k += 2) regalo(k * cell + cell / 2, y + cell * .55, cell * .8);
+        }
+        c.ogg.forEach(o => (c.t === 'strada' ? veicolo(o, c, y) : lastra(o, y)));
+      }
+      /* elfo */
+      let px = P.x, pr = P.r, alza = 0;
+      if (P.da && P.salto > 0) { const k = 1 - P.salto / 0.13; px = P.da.x + (P.x - P.da.x) * k; pr = P.da.r + (P.r - P.da.r) * k; alza = Math.sin(k * Math.PI) * cell * .25; }
+      const ex = px * cell + cell / 2, ey = yDi(pr) + cell * .5 - alza;
+      if (stato === 'morto' && morte) {
+        const k = Math.min(1, morte.t / 0.4);
+        if (morte.tipo === 'acqua' || morte.tipo === 'fuori') {
+          g.strokeStyle = 'rgba(255,255,255,' + (1 - k) + ')'; g.lineWidth = 3; g.beginPath(); g.arc(ex, ey, cell * (.2 + k * .5), 0, 7); g.stroke();
+        } else { g.save(); g.translate(ex, ey); g.scale(1 + k * .3, 1 - k * .65); elfo(0, 0, cell); g.restore(); }
+        const testo = { acqua: 'Splash! Acqua gelata 🥶', fuori: 'Portata via dal ghiaccio!', auto: 'Investita da un\'auto! 🚗', slitta: 'Travolta dalla slitta! 🛷' }[morte.tipo];
+        g.fillStyle = 'rgba(20,30,40,.72)'; rr(Wpx * .1, Hpx * .38, Wpx * .8, Hpx * .2, 14); g.fill();
+        g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = `700 ${Math.round(cell * .42)}px system-ui, sans-serif`;
+        g.fillText(testo, Wpx / 2, Hpx * .47); g.font = `500 ${Math.round(cell * .3)}px system-ui, sans-serif`; g.fillText('Si ricomincia da capo…', Wpx / 2, Hpx * .53);
+      } else elfo(ex, ey, cell);
+      if (stato === 'vinto') {
+        g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, 0, Wpx, Hpx);
+        g.fillStyle = '#c92a2a'; g.textAlign = 'center'; g.font = `700 ${Math.round(cell * .6)}px system-ui, sans-serif`; g.fillText('Ce l\'hai fatta! 🎁', Wpx / 2, Hpx / 2);
+      }
+    }
+    function giro(t) {
+      if (!cv.isConnected) { if (raf) { document.removeEventListener('keydown', tastiera); raf = 0; } return; }
+      const dt = Math.min(0.05, (t - (ultimo || t)) / 1000); ultimo = t;
+      if (!document.hidden) { aggiorna(dt); disegna(t); }
+      raf = requestAnimationFrame(giro);
+    }
+    /* comandi: frecce della tastiera, tocco e scorrimento sul gioco */
+    function tastiera(e) {
+      const m = { ArrowUp: 'su', ArrowDown: 'giu', ArrowLeft: 'sx', ArrowRight: 'dx' }[e.key];
+      if (m && cv.isConnected) { e.preventDefault(); muovi(m); }
+    }
+    let p0 = null;
+    cv.addEventListener('pointerdown', e => { p0 = { x: e.clientX, y: e.clientY }; });
+    cv.addEventListener('pointerup', e => {
+      if (!p0) return;
+      const dx = e.clientX - p0.x, dy = e.clientY - p0.y; p0 = null;
+      if (Math.hypot(dx, dy) < 22) return muovi('su');
+      muovi(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'dx' : 'sx') : (dy < 0 ? 'su' : 'giu'));
+    });
+    cv.prova = { S, muovi, sicuro };
+    x.hooks.push(() => {
+      misura(); nuovo(); tentativi = 1; aggiornaHud();
+      document.addEventListener('keydown', tastiera);
+      window.addEventListener('resize', () => cv.isConnected && misura());
+      raf = requestAnimationFrame(giro);
+    });
+  },
+
   /* impiccato col biscotto: a ogni errore se ne mangia un pezzo (gambe, braccia, testa) */
   impiccato(d, x) {
     const frase = String(d.frase || 'BUON NATALE').toUpperCase();
@@ -1064,7 +1360,8 @@ const RENDER = {
     function risultato() {
       area.replaceChildren();
       const tot = dom.length, e = d.esito || {};
-      const frase = punti === tot ? (e.tutte || 'Perfetto, tutte giuste!') : punti >= tot / 2 ? (e.buono || 'Niente male!') : (e.poche || 'Ci sei quasi!');
+      const frase = d.voti && d.voti[punti] != null ? d.voti[punti] /* voto per numero di risposte giuste */
+        : punti === tot ? (e.tutte || 'Perfetto, tutte giuste!') : punti >= tot / 2 ? (e.buono || 'Niente male!') : (e.poche || 'Ci sei quasi!');
       area.append(tot > 1 ? h('p', { class: 'q-punteggio' }, `${punti} su ${tot}`) : null, h('p', { class: 'q-esito', style: tot > 1 ? null : { fontSize: '2rem' } }, frase));
       const soglia = d.soglia || 0;
       if (punti >= soglia) x.fine();
