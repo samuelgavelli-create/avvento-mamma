@@ -26,7 +26,7 @@ const PER = C.per || '';
 const ID = C.id || location.pathname.replace(/index\.html$/, '');
 const HA25 = !!GIORNI[25];
 const N = HA25 ? 25 : 24;
-const GIOCHI = new Set(['quiz', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
+const GIOCHI = new Set(['quiz', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
 
 /* ---------- utilità ---------- */
 function h(tag, props, ...figli) {
@@ -168,8 +168,8 @@ const SVG_BISCOTTO = '<svg viewBox="0 0 200 224"><defs><linearGradient id="bz" x
   + '<g data-pezzo="testa"><circle cx="100" cy="46" r="34"/><circle cx="88" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="112" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="80" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><circle cx="120" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><path d="M87 55q13 12 26 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>'
   + '</g><g data-pezzo="busto-deco"><circle cx="100" cy="96" r="6" fill="#e03131"/><circle cx="100" cy="118" r="6" fill="#fff"/><circle cx="100" cy="140" r="6" fill="#2f9e44"/>'
   + '<path d="M84 80l8 6 8-6 8 6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-const ICONE = { lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const ICONE = { puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -1368,6 +1368,57 @@ const RENDER = {
       else area.append(h('p', null, `Per il premio ne servono almeno ${soglia}.`), h('button', { class: 'btn', type: 'button', onclick: () => { i = 0; punti = 0; [...prog.children].forEach(p => { p.className = 'q-punto'; }); mostra(); } }, 'Riprova'));
     }
     if (dom.length) mostra();
+  },
+
+  puzzle(d, x) {
+    /* puzzle a scambio: tocca due tessere per scambiarle */
+    const col = d.colonne || 4, rig = d.righe || 4, n = col * rig;
+    const rapporto = d.rapporto || (rig / col);
+    const giaFatto = memoria.ha('completati', x.chiave);
+    let ordine;
+    if (giaFatto) ordine = [...Array(n).keys()];
+    else {
+      do { ordine = mescola([...Array(n).keys()]); } while (ordine.filter((v, i) => v === i).length > Math.max(1, Math.floor(n / 8)));
+    }
+    const info = h('p', { class: 'm-info pz-info' }, giaFatto ? 'Puzzle completato 🧩' : (d.testo || 'Tocca due tessere per scambiarle e ricomponi la foto.'));
+    const griglia = h('div', { class: 'pz-griglia', style: { '--col': col, '--rig': rig, aspectRatio: `${1} / ${rapporto}` } });
+    const guarda = h('button', { class: 'btn-testo', type: 'button' }, 'Sbircia la foto');
+    const sbircia = h('img', { class: 'pz-sbircia', src: d.foto, alt: '' });
+    let scelta = null, mosse = 0, finito = giaFatto;
+    const tessere = [];
+    const disegna = () => ordine.forEach((v, i) => {
+      const t = tessere[i];
+      const cx = v % col, cy = Math.floor(v / col);
+      t.style.backgroundPosition = `${col > 1 ? cx * 100 / (col - 1) : 0}% ${rig > 1 ? cy * 100 / (rig - 1) : 0}%`;
+      t.classList.toggle('pz-ok', finito || v === i);
+    });
+    for (let i = 0; i < n; i++) {
+      const t = h('button', { class: 'pz-tessera', type: 'button', 'aria-label': `Tessera ${i + 1}`, style: { backgroundImage: `url("${d.foto}")`, backgroundSize: `${col * 100}% ${rig * 100}%` } });
+      t.addEventListener('click', () => {
+        if (finito) return;
+        if (scelta === null) { scelta = i; t.classList.add('pz-scelta'); Suono.tick(); return; }
+        const a = scelta; scelta = null; tessere[a].classList.remove('pz-scelta');
+        if (a === i) return;
+        [ordine[a], ordine[i]] = [ordine[i], ordine[a]]; mosse++;
+        disegna();
+        [tessere[a], tessere[i]].forEach(tt => tt.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1)' }], { duration: RIDOTTO ? 1 : 260, easing: 'cubic-bezier(.3,1.6,.6,1)' }));
+        const giuste = ordine.filter((v, k) => v === k).length;
+        if ((ordine[a] === a || ordine[i] === i)) Suono.giusto(); else Suono.tick();
+        if (giuste === n) {
+          finito = true; disegna(); griglia.classList.add('pz-finito'); guarda.hidden = true; sbircia.hidden = true;
+          info.textContent = d.fatto || `Fatto in ${mosse} mosse! 🎉`;
+          const r = griglia.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top + 30, { n: 90 }); Suono.vittoria();
+          x.fine();
+        } else info.textContent = `Tessere al posto giusto: ${giuste} di ${n}`;
+      });
+      tessere.push(t); griglia.append(t);
+    }
+    disegna();
+    if (giaFatto) griglia.classList.add('pz-finito');
+    sbircia.hidden = true;
+    guarda.addEventListener('click', () => { sbircia.hidden = !sbircia.hidden; guarda.textContent = sbircia.hidden ? 'Sbircia la foto' : 'Nascondi la foto'; });
+    x.el.append(info, griglia);
+    if (!giaFatto) x.el.append(h('div', { class: 'btn-riga' }, guarda), sbircia);
   },
 
   memory(d, x) {
