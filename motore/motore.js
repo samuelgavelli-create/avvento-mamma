@@ -26,7 +26,7 @@ const PER = C.per || '';
 const ID = C.id || location.pathname.replace(/index\.html$/, '');
 const HA25 = !!GIORNI[25];
 const N = HA25 ? 25 : 24;
-const GIOCHI = new Set(['quiz', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
+const GIOCHI = new Set(['quiz', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
 
 /* ---------- utilità ---------- */
 function h(tag, props, ...figli) {
@@ -168,8 +168,8 @@ const SVG_BISCOTTO = '<svg viewBox="0 0 200 224"><defs><linearGradient id="bz" x
   + '<g data-pezzo="testa"><circle cx="100" cy="46" r="34"/><circle cx="88" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="112" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="80" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><circle cx="120" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><path d="M87 55q13 12 26 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>'
   + '</g><g data-pezzo="busto-deco"><circle cx="100" cy="96" r="6" fill="#e03131"/><circle cx="100" cy="118" r="6" fill="#fff"/><circle cx="100" cy="140" r="6" fill="#2f9e44"/>'
   + '<path d="M84 80l8 6 8-6 8 6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-const ICONE = { puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const ICONE = { regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -673,6 +673,170 @@ function mostraPremio(el, premio, ctx, festa) {
   }, 500);
 }
 
+/* ---------- visore a tutto schermo per i buoni (allegato) ----------
+   d.allegato = { src, codice: [x, y, w, h] (frazioni dell'immagine), codiceSrc, codiceTesto, pdf, nomePdf }
+   src e codiceSrc possono essere data: URI (consigliato: repo pubblico). */
+function apriVisore(a) {
+  const img = h('img', { class: 'vs-img', src: a.src, alt: 'Il buono', draggable: 'false' });
+  const tela = h('div', { class: 'vs-tela' }, img);
+  const codiceImg = a.codiceSrc ? h('img', { class: 'vs-codice-img', src: a.codiceSrc, alt: 'Codice a barre', draggable: 'false' }) : null;
+  const codiceBox = codiceImg ? h('div', { class: 'vs-codice', hidden: true }, codiceImg, a.codiceTesto ? h('div', { class: 'vs-codice-num' }, a.codiceTesto) : null, h('p', null, 'Alza la luminosità dello schermo prima di farlo leggere')) : null;
+  const chiudi = h('button', { class: 'vs-btn vs-chiudi', type: 'button', 'aria-label': 'Chiudi' }, '✕');
+  const btnCodice = (a.codice || a.codiceSrc) ? h('button', { class: 'vs-btn', type: 'button' }, 'Ingrandisci il codice') : null;
+  const btnPdf = a.pdf ? h('a', { class: 'vs-btn', href: a.pdf, download: a.nomePdf || 'buono.pdf', target: '_blank', rel: 'noopener' }, 'Scarica il PDF') : null;
+  const aiuto = h('p', { class: 'vs-aiuto' }, 'Allarga con due dita o tocca due volte per ingrandire');
+  const ov = h('div', { class: 'vs', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Buono' },
+    h('div', { class: 'vs-barra' }, chiudi, h('span', { class: 'vs-spazio' }), btnCodice, btnPdf),
+    tela, codiceBox, aiuto);
+  document.body.append(ov);
+  const eraBloccato = document.body.classList.contains('bloccato');
+  document.body.classList.add('bloccato');
+  try { if (ov.requestFullscreen && matchMedia('(pointer: coarse)').matches) ov.requestFullscreen().catch(() => {}); } catch (e) { /* niente */ }
+
+  /* zoom e spostamento */
+  let s = 1, tx = 0, ty = 0;
+  const base = () => { const r = tela.getBoundingClientRect(), iw = img.naturalWidth || 1, ih = img.naturalHeight || 1; const k = Math.min(r.width / iw, r.height / ih); return { r, w: iw * k, hh: ih * k }; };
+  const limita = () => {
+    const { r, w, hh } = base();
+    const mx = Math.max(0, (w * s - r.width) / 2), my = Math.max(0, (hh * s - r.height) / 2);
+    tx = Math.min(mx, Math.max(-mx, tx)); ty = Math.min(my, Math.max(-my, ty));
+  };
+  const applica = (anim) => { limita(); img.style.transition = anim ? 'transform .3s ease' : 'none'; img.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`; img.classList.toggle('vs-nitida', s > 2.5); };
+  const zoomA = (ns, px, py) => { /* px, py: punto dello schermo che resta fermo */
+    const { r } = base(); const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    ns = Math.min(10, Math.max(1, ns));
+    tx = px - cx - (px - cx - tx) * ns / s; ty = py - cy - (py - cy - ty) * ns / s; s = ns;
+  };
+  const vaiAlCodice = () => {
+    if (codiceBox) { const on = codiceBox.hidden; codiceBox.hidden = !on; tela.hidden = on; aiuto.hidden = on; btnCodice.textContent = on ? 'Mostra il buono intero' : 'Ingrandisci il codice'; return; }
+    const [fx, fy, fw, fh] = a.codice; const { r, w, hh } = base();
+    s = Math.min(10, Math.max(1, Math.min(r.width * 0.92 / (w * fw), r.height * 0.6 / (hh * fh))));
+    tx = -((fx + fw / 2) - 0.5) * w * s; ty = -((fy + fh / 2) - 0.5) * hh * s; applica(true);
+  };
+  const punti = new Map(); let pinch = null, ultimoTocco = 0;
+  tela.addEventListener('pointerdown', e => {
+    tela.setPointerCapture(e.pointerId); punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (punti.size === 2) { const [p1, p2] = [...punti.values()]; pinch = { d: Math.hypot(p1.x - p2.x, p1.y - p2.y), s, mx: (p1.x + p2.x) / 2, my: (p1.y + p2.y) / 2 }; }
+    if (punti.size === 1) {
+      const ora = Date.now();
+      if (ora - ultimoTocco < 300) { if (s > 1.2) { s = 1; tx = 0; ty = 0; } else zoomA(3, e.clientX, e.clientY); applica(true); ultimoTocco = 0; }
+      else ultimoTocco = ora;
+    }
+  });
+  tela.addEventListener('pointermove', e => {
+    if (!punti.has(e.pointerId)) return;
+    const prima = punti.get(e.pointerId); punti.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (punti.size === 2 && pinch) {
+      const [p1, p2] = [...punti.values()]; const d = Math.hypot(p1.x - p2.x, p1.y - p2.y);
+      const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+      zoomA(pinch.s * d / pinch.d, mx, my); tx += mx - pinch.mx; ty += my - pinch.my; pinch.mx = mx; pinch.my = my; applica(false);
+    } else if (punti.size === 1 && s > 1) { tx += e.clientX - prima.x; ty += e.clientY - prima.y; applica(false); }
+  });
+  const fine = e => { punti.delete(e.pointerId); if (punti.size < 2) pinch = null; };
+  ['pointerup', 'pointercancel'].forEach(t => tela.addEventListener(t, fine));
+  tela.addEventListener('wheel', e => { e.preventDefault(); zoomA(s * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); applica(false); }, { passive: false });
+  if (btnCodice) btnCodice.addEventListener('click', vaiAlCodice);
+  const tasti = e => { if (e.key === 'Escape') { e.stopPropagation(); esci(); } };
+  addEventListener('keydown', tasti, true);
+  function esci() {
+    removeEventListener('keydown', tasti, true);
+    try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* niente */ }
+    if (!eraBloccato) document.body.classList.remove('bloccato');
+    ov.remove();
+  }
+  chiudi.addEventListener('click', esci);
+  img.addEventListener('load', () => applica(false));
+  addEventListener('resize', () => applica(false));
+  applica(false);
+  chiudi.focus({ preventScroll: true });
+}
+
+/* ---------- lucchetto: campi riservati cifrati (AES-GCM 256, chiave da PBKDF2-SHA256) ----------
+   Nei contenuti: C.lucchetto = { sale, iter, domanda, esempio, tastiera, giusta, sbagliata }
+   e, in un blocco qualsiasi, riservatoX = { iv, ct } (creato da strumenti/codifica.js dal campo `riservato`).
+   La password si chiede una volta: la chiave derivata resta salvata sul dispositivo. */
+const LUCCHETTO = C.lucchetto || null;
+const MESI_NUM = { gennaio: 1, febbraio: 2, marzo: 3, aprile: 4, maggio: 5, giugno: 6, luglio: 7, agosto: 8, settembre: 9, ottobre: 10, novembre: 11, dicembre: 12 };
+function normPassword(s) {
+  s = String(s || '').trim().toLowerCase().normalize('NFC').replace(/\s+/g, ' ');
+  let m = s.match(/^(\d{1,2})\s*[\/\-., ]\s*(\d{1,2})$/) || s.match(/^(\d{2})(\d{2})$/);
+  if (m) return m[1].padStart(2, '0') + '/' + m[2].padStart(2, '0');
+  m = s.match(/^(\d{1,2})\s*([a-z]+)$/);
+  if (m && MESI_NUM[m[2]]) return m[1].padStart(2, '0') + '/' + String(MESI_NUM[m[2]]).padStart(2, '0');
+  return s;
+}
+const normRisposta = s => String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
+/* testo da cui si ricava la chiave: una password, oppure le risposte alle domande unite con "|" */
+const testoChiave = v => (LUCCHETTO && LUCCHETTO.domande) ? [].concat(v).map(normRisposta).join('|') : normPassword([].concat(v)[0]);
+const daB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const aB64 = u => { let s = ''; new Uint8Array(u).forEach(b => { s += String.fromCharCode(b); }); return btoa(s); };
+async function chiaveDa(pw) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(testoChiave(pw)), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: daB64(LUCCHETTO.sale), iterations: LUCCHETTO.iter || 600000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
+}
+async function apriRiservato(k, r) { return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: daB64(r.iv) }, k, daB64(r.ct)))); }
+function riservati() {
+  const out = [];
+  const cerca = d => { if (!d || typeof d !== 'object') return; if (Array.isArray(d)) { d.forEach(cerca); return; } if (d.riservatoX) out.push(d); Object.values(d).forEach(cerca); };
+  cerca(GIORNI); return out;
+}
+const bloccato = d => !!(d && d.riservatoX && !d._aperto);
+async function sbloccaTutto(k) { for (const d of riservati()) if (bloccato(d)) { Object.assign(d, await apriRiservato(k, d.riservatoX)); d._aperto = true; } }
+async function provaPassword(pw) {
+  const k = await chiaveDa(pw);
+  const lista = riservati(); if (lista.length) await apriRiservato(k, lista[0].riservatoX); /* sbagliata = errore */
+  memoria.set('lucchetto', aB64(await crypto.subtle.exportKey('raw', k)));
+  await sbloccaTutto(k);
+}
+const prontoLucchetto = (async () => {
+  const s = LUCCHETTO && memoria.get('lucchetto', null);
+  if (!s || !window.crypto || !crypto.subtle) return;
+  try { await sbloccaTutto(await crypto.subtle.importKey('raw', daB64(s), 'AES-GCM', false, ['decrypt'])); }
+  catch (e) { memoria.set('lucchetto', null); }
+})();
+function boxLucchetto(aperto) {
+  const L = LUCCHETTO || {};
+  const campo = (q, i) => h('input', { class: 'lk-input' + (L.domande ? ' lk-lungo' : ''), type: 'text', inputmode: (q && q.tastiera) || L.tastiera || 'text', autocomplete: 'off', autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false',
+    placeholder: (q && q.esempio) || L.esempio || 'GG/MM', 'aria-label': (q && q.domanda) || 'Password del lucchetto' });
+  const campi = L.domande ? L.domande.map(campo) : [campo(null)];
+  const msg = h('p', { class: 'lk-msg', 'aria-live': 'polite' });
+  const btn = h('button', { class: 'btn', type: 'submit' }, 'Apri');
+  const form = h('form', { class: 'lk' + (L.domande ? ' lk-domande' : '') },
+    h('div', { class: 'lk-icona', 'aria-hidden': 'true' }, '🔒'),
+    L.spiegazione ? h('p', { class: 'lk-spiega' }, L.spiegazione) : null,
+    L.domande
+      ? [L.domande.map((q, i) => h('label', { class: 'lk-q' }, h('span', null, q.domanda), campi[i])), h('div', { class: 'lk-riga' }, btn)]
+      : [h('p', { class: 'lk-domanda' }, L.domanda || 'Questo regalo è chiuso con un lucchetto. Inserisci la password.'), h('div', { class: 'lk-riga' }, campi[0], btn)],
+    msg);
+  form.addEventListener('submit', async e => {
+    e.preventDefault(); if (campi.some(c => !c.value.trim()) || btn.disabled) return;
+    if (!window.crypto || !crypto.subtle) { msg.textContent = 'Questo browser non riesce ad aprire il lucchetto: prova da Safari o Chrome aggiornati.'; return; }
+    btn.disabled = true; msg.textContent = 'Giro la chiave…';
+    try {
+      await provaPassword(campi.map(c => c.value));
+      form.classList.add('aperto'); form.querySelector('.lk-icona').textContent = '🔓';
+      msg.textContent = L.giusta || 'Aperto! 🔓'; Suono.giusto(); vibra(15);
+      setTimeout(aperto, 700);
+    } catch (er) {
+      Suono.errore(); vibra([30, 40, 30]); msg.textContent = L.sbagliata || 'Non è questa… riprova 😏';
+      if (!RIDOTTO) form.animate(SCUOTI, { duration: 420 });
+      btn.disabled = false; campi[0].select();
+    }
+  });
+  return form;
+}
+
+/* ---------- codice da copiare (buoni regalo) ---------- */
+function copiaCodice(c) {
+  const fatto = () => { avviso('Codice copiato ✓'); vibra(15); Suono.tick(); };
+  const vecchio = () => { const t = h('textarea', { style: { position: 'fixed', opacity: '0' } }); t.value = c; document.body.append(t); t.select(); try { document.execCommand('copy'); fatto(); } catch (e) { avviso('Tieni premuto sul codice per copiarlo'); } t.remove(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(c).then(fatto, vecchio); else vecchio();
+}
+function boxCodice(c, etichetta) {
+  const btn = h('button', { class: 'cod-copia', type: 'button', onclick: e => { e.stopPropagation(); copiaCodice(c); btn.textContent = 'Copiato ✓'; setTimeout(() => { btn.textContent = 'Copia'; }, 2000); } }, 'Copia');
+  return h('div', { class: 'cod' }, h('small', null, etichetta || 'Codice del buono'), h('div', { class: 'cod-riga' }, h('code', { class: 'cod-testo' }, c), btn));
+}
+
 const RENDER = {
   frase(d, x) {
     const p = h('p', { class: 'frase-testo' });
@@ -777,7 +941,7 @@ const RENDER = {
     const esito = h('div', { class: 'gv-esito' + (vince ? ' vinto' : '') },
       h('strong', null, vince ? (d.titoloVinto || 'HAI VINTO!') : (d.titoloPerso || 'Non vincente')),
       paragrafi(vince ? (d.testoVinto || `Hai vinto: ${vinti}!`) : (d.testoPerso || 'Ritenta, sarai più fortunata! 😉')),
-      vince ? h('div', { class: 'btn-riga centro' }, h('button', { class: 'btn', type: 'button', onclick: () => { chiudiScheda(); setTimeout(apriPortafoglio, 650); } }, 'Vai al portafoglio')) : null);
+      vince && !d.premio ? h('div', { class: 'btn-riga centro' }, h('button', { class: 'btn', type: 'button', onclick: () => { chiudiScheda(); setTimeout(apriPortafoglio, 650); } }, 'Vai al portafoglio')) : null);
     const mostra = anim => {
       x.el.append(esito);
       if (vince) {
@@ -800,19 +964,29 @@ const RENDER = {
 
   buono(d, x) {
     const usati = memoria.get('usati', {});
+    const cslot = h('div', { class: 'buono-cslot' }), bslot = h('span', { class: 'buono-bslot' }), lslot = h('div', { class: 'buono-lslot' });
     const dataTimbro = h('small', null, usati[x.chiave] ? dataBreve(usati[x.chiave]) : '');
     const box = h('div', { class: 'buono' + (usati[x.chiave] ? ' usato' : '') },
       h('div', { class: 'buono-dentro' },
         h('p', { class: 'buono-vale' }, d.sopra || 'Vale per'),
         h('h3', { class: 'buono-titolo' }, d.cosa || 'Un regalo a sorpresa'),
         d.testo ? paragrafi(d.testo, 'buono-testo') : null,
+        cslot,
         d.validita ? h('p', { class: 'buono-validita' }, d.validita) : null,
         DA && d.firma !== false ? h('p', { class: 'buono-firma' }, d.firma || DA) : null,
         h('div', { class: 'timbro', 'aria-hidden': 'true' }, 'USATO', dataTimbro)));
     x.el.append(box);
     const btn = h('button', { class: 'btn', type: 'button' }, usati[x.chiave] ? 'Buono usato' : 'Usa il buono');
     btn.disabled = !!usati[x.chiave];
-    const riga = h('div', { class: 'btn-riga' }, btn);
+    const riga = h('div', { class: 'btn-riga' }, lslot, bslot, btn);
+    if (d.riscatta) bslot.after(h('a', { class: 'btn', href: d.riscatta.url, target: '_blank', rel: 'noopener' }, d.riscatta.testo || 'Riscatta il buono'));
+    const riempi = () => {
+      lslot.replaceChildren();
+      cslot.replaceChildren(...(d.codice ? [boxCodice(d.codice, d.codiceEtichetta)] : []));
+      bslot.replaceChildren(...(d.allegato ? [h('button', { class: 'btn', type: 'button', onclick: () => apriVisore(d.allegato) }, d.allegato.testo || 'Apri il buono')] : []));
+    };
+    if (d.riservatoX) prontoLucchetto.then(() => { if (bloccato(d)) lslot.replaceChildren(boxLucchetto(() => { riempi(); aggiornaBadge(); })); else riempi(); });
+    else riempi();
     let conferma = false, timer = 0;
     btn.addEventListener('click', () => {
       if (!conferma) { conferma = true; btn.textContent = 'Tocca ancora per confermare'; timer = setTimeout(() => { conferma = false; btn.textContent = 'Usa il buono'; }, 3000); return; }
@@ -1421,6 +1595,151 @@ const RENDER = {
     if (!giaFatto) x.el.append(h('div', { class: 'btn-riga' }, guarda), sbircia);
   },
 
+  benzina(d, x) {
+    /* "Fai il pieno": tieni premuto per erogare, lascia nella zona verde.
+       Il flusso accelera; troppo poco o troppo (trabocca) = si riparte. */
+    const [zMin, zMax] = d.zona || [90, 98];
+    const prezzo = d.prezzo || 1.799, litriPieno = d.litri || 50;
+    const giaFatto = memoria.ha('completati', x.chiave);
+    const fluido = h('div', { class: 'bz-fluido' });
+    const zona = h('div', { class: 'bz-zona', style: { bottom: zMin + '%', height: (zMax - zMin) + '%' } }, h('span', null, 'PIENO'));
+    const tanica = h('div', { class: 'bz-tanica', 'aria-hidden': 'true' }, zona, fluido, h('div', { class: 'bz-tacche' }));
+    const lEuro = h('b', null, '0,00'), lLitri = h('b', null, '0,00');
+    const display = h('div', { class: 'bz-display' },
+      h('div', null, h('small', null, 'EURO'), lEuro), h('div', null, h('small', null, 'LITRI'), lLitri),
+      h('div', { class: 'bz-prezzo' }, h('small', null, '€/L'), String(prezzo.toFixed(3)).replace('.', ',')));
+    const stato = h('p', { class: 'bz-stato', 'aria-live': 'polite' }, giaFatto ? (d.fatto || 'Pieno fatto! ⛽') : (d.testo || 'Tieni premuto il bottone e lascialo quando il serbatoio arriva nella zona verde. Attenta a non farlo traboccare!'));
+    const btn = h('button', { class: 'bz-btn', type: 'button' }, h('span', { class: 'bz-pistola' }, '⛽'), h('span', null, 'Tieni premuto'));
+    const tentLbl = h('p', { class: 'bz-tent' });
+    let livello = 0, t0 = 0, raf = 0, eroga = false, finito = giaFatto, tentativi = 0, fuori = 0;
+    const mostra = () => {
+      fluido.style.height = Math.min(livello, 100) + '%';
+      const litri = litriPieno * Math.min(livello, 104) / 100;
+      lLitri.textContent = litri.toFixed(2).replace('.', ',');
+      lEuro.textContent = (litri * prezzo).toFixed(2).replace('.', ',');
+      tanica.classList.toggle('bz-in', livello >= zMin && livello <= zMax);
+    };
+    const passo = now => {
+      const t = (now - t0) / 1000;
+      livello = 9 * t + 13 * t * t;           /* parte piano, poi accelera */
+      mostra();
+      if (Suono.tick && Math.random() < 0.18) Suono.tick();
+      if (livello > 100) return stop(true);
+      raf = requestAnimationFrame(passo);
+    };
+    const inizia = e => {
+      if (finito || eroga) return;
+      e.preventDefault(); eroga = true; livello = 0; t0 = performance.now();
+      tanica.classList.remove('bz-trabocca'); btn.classList.add('premuto');
+      stato.textContent = 'Glu glu glu…';
+      raf = requestAnimationFrame(passo);
+    };
+    function stop(trabocca) {
+      if (!eroga) return;
+      eroga = false; cancelAnimationFrame(raf); btn.classList.remove('premuto'); tentativi++;
+      tentLbl.textContent = `Tentativi: ${tentativi}`;
+      if (trabocca) {
+        livello = 104; mostra(); tanica.classList.add('bz-trabocca'); Suono.errore(); vibra([30, 40, 30]);
+        stato.textContent = (d.trabocca || ['Trabocca! 💦 Hai annaffiato il benzinaio.', 'Di nuovo fuori! Piano col grilletto 😅', 'Splash! Ritenta.'])[fuori++ % 3];
+        return;
+      }
+      if (livello >= zMin && livello <= zMax) {
+        finito = true; tanica.classList.add('bz-ok'); btn.disabled = true;
+        stato.textContent = d.fatto || 'Pieno perfetto! ⛽';
+        const r = tanica.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top + 20, { n: 80 }); Suono.vittoria(); vibra(20);
+        x.fine();
+      } else {
+        Suono.errore();
+        stato.textContent = livello < zMin - 25 ? 'Così ci arrivi a malapena al distributore dopo 😄 Riprova.' : 'Quasi! Ancora un pelo. Si riparte da zero.';
+      }
+    }
+    btn.addEventListener('pointerdown', e => { try { btn.setPointerCapture(e.pointerId); } catch (er) { /* niente */ } inizia(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => btn.addEventListener(t, () => stop(false)));
+    btn.addEventListener('contextmenu', e => e.preventDefault());
+    btn.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) inizia(e); });
+    btn.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') stop(false); });
+    if (giaFatto) { livello = (zMin + zMax) / 2; tanica.classList.add('bz-ok'); btn.disabled = true; }
+    mostra();
+    x.el.append(h('div', { class: 'bz' }, display, h('div', { class: 'bz-centro' }, tanica), stato, h('div', { class: 'btn-riga' }, btn), tentLbl));
+  },
+
+  regalo(d, x) {
+    /* "Dov'è il regalo?": tre pacchi, il buono sotto uno, si mescolano: segui quello giusto.
+       d.round = [[scambi, ms per scambio], ...] (default 3 round sempre più veloci) */
+    const ROUND = d.round || [[6, 520], [9, 420], [12, 340]];
+    const oggetto = d.oggetto || '🎟️';
+    const giaFatto = memoria.ha('completati', x.chiave);
+    const pista = h('div', { class: 'rg-pista' });
+    const slot = [0, 1, 2];               /* slot[i] = posizione del pacco i */
+    const pacchi = [0, 1, 2].map(i => {
+      const p = h('button', { class: 'rg-pacco', type: 'button', 'aria-label': `Pacco ${i + 1}`, disabled: true },
+        h('span', { class: 'rg-coperchio' }), h('span', { class: 'rg-scatola' }), h('span', { class: 'rg-fiocco' }));
+      pista.append(p); return p;
+    });
+    const premio = h('span', { class: 'rg-oggetto', 'aria-hidden': 'true' }, oggetto);
+    pista.append(premio);
+    const pallini = h('div', { class: 'rg-round' }, ROUND.map(() => h('span')));
+    const stato = h('p', { class: 'rg-stato', 'aria-live': 'polite' });
+    const via = h('button', { class: 'btn', type: 'button' }, 'Inizia');
+    const riga = h('div', { class: 'btn-riga centro' }, via);
+    let r = 0, giusto = 1, bloccato = true;
+    const posa = (anim) => pacchi.forEach((p, i) => { p.style.transition = anim ? '' : 'none'; p.style.left = `calc(${slot[i]} * (100% / 3))`; });
+    const metti = () => { premio.style.left = `calc(${slot[giusto]} * (100% / 3))`; };
+    const alza = (i, su) => pacchi[i].classList.toggle('su', su);
+    const aspetta = ms => new Promise(res => setTimeout(res, RIDOTTO ? Math.min(ms, 60) : ms));
+    const segna = () => [...pallini.children].forEach((s, i) => { s.className = i < r ? 'fatto' : i === r ? 'ora' : ''; });
+    async function gioca() {
+      riga.hidden = true; segna();
+      giusto = Math.floor(Math.random() * 3); metti(); premio.hidden = false;
+      stato.textContent = `Round ${r + 1} di ${ROUND.length}: guarda bene dov'è il buono…`;
+      alza(giusto, true); await aspetta(1300); alza(giusto, false); await aspetta(450);
+      premio.hidden = true;
+      const [n, ms] = ROUND[r];
+      pista.style.setProperty('--rg-ms', ms + 'ms');
+      stato.textContent = 'Si mescola! Non perderlo di vista 👀';
+      let ultimo = -1;
+      for (let k = 0; k < n; k++) {
+        let a, b; do { a = Math.floor(Math.random() * 3); b = Math.floor(Math.random() * 3); } while (a === b || a + b * 3 === ultimo);
+        ultimo = a + b * 3;
+        const ia = slot.indexOf(a), ib = slot.indexOf(b);
+        slot[ia] = b; slot[ib] = a;
+        pacchi[ia].classList.add('salta'); pacchi[ib].classList.add('passa');
+        posa(true); Suono.tick();
+        await aspetta(ms);
+        pacchi[ia].classList.remove('salta'); pacchi[ib].classList.remove('passa');
+      }
+      stato.textContent = 'Dov\'è il buono? Tocca un pacco.';
+      bloccato = false; pacchi.forEach(p => { p.disabled = false; });
+    }
+    pacchi.forEach((p, i) => p.addEventListener('click', async () => {
+      if (bloccato) return;
+      bloccato = true; pacchi.forEach(q => { q.disabled = true; });
+      metti(); premio.hidden = false;
+      alza(i, true);
+      if (i === giusto) {
+        Suono.giusto(); vibra(15); r++; segna();
+        if (r >= ROUND.length) {
+          stato.textContent = d.fatto || 'Tutti i round superati! Che occhio 🎉';
+          const rr = pista.getBoundingClientRect(); FX.coriandoli(rr.left + rr.width / 2, rr.top + 20, { n: 90 }); Suono.vittoria();
+          x.fine(); return;
+        }
+        stato.textContent = r === ROUND.length - 1 ? (d.ultimo || 'Trovato! Ultimo round: ora si va veloci ⚡') : (['Bravissima, era proprio lì! 🎉', 'Trovato! Ora si fa sul serio 😏', 'Ancora giusto! Che concentrazione 🔥'][r - 1] || 'Trovato!');
+        via.textContent = 'Round successivo'; await aspetta(900); alza(i, false); riga.hidden = false;
+      } else {
+        Suono.errore(); vibra([30, 40, 30]);
+        await aspetta(500); alza(giusto, true);
+        if (d.retrocedi && r > 0) { r--; segna(); stato.textContent = `Era nell'altro pacco! Si torna al round ${r + 1} 😬`; }
+        else stato.textContent = d.sbagliato || 'Era nell\'altro pacco! Niente paura: rifai questo round.';
+        via.textContent = 'Riprova'; await aspetta(1100); alza(i, false); alza(giusto, false); riga.hidden = false;
+      }
+    }));
+    via.addEventListener('click', () => { pacchi.forEach((p, i) => alza(i, false)); gioca(); });
+    posa(false); metti(); premio.hidden = true;
+    if (giaFatto) { r = ROUND.length; segna(); stato.textContent = d.fatto || 'Tutti i round superati! Che occhio 🎉'; riga.hidden = true; giusto = 1; metti(); premio.hidden = false; alza(1, true); }
+    else { segna(); stato.textContent = d.testo || 'Il buono è nascosto sotto uno dei tre pacchi. Guarda bene, seguilo mentre si mescolano e poi toccalo. Round sempre più veloci!'; }
+    x.el.append(h('div', { class: 'rg' }, pallini, pista, stato, riga));
+  },
+
   memory(d, x) {
     const simboli = (d.coppie && d.coppie.length ? d.coppie : ['🎄', '⛄', '🎁', '⭐', '🦌', '🔔']).slice(0, 8);
     const mazzo = mescola([...simboli, ...simboli]);
@@ -1692,9 +2011,9 @@ function vociPortafoglio() {
     if (d.blocchi) { d.blocchi.forEach((b, i) => visita(b, `${chiave}.${i}`, g)); return; }
     const t = d.tipo || 'frase';
     const scoperto = d.gratta === false || memoria.ha('grattati', chiave);
-    if (t === 'buono' && scoperto) voci.push({ id: chiave, g, icona: d.icona || '🎟️', sopra: d.sopra || 'Vale per', cosa: d.cosa || 'Un regalo a sorpresa', nota: d.quando || '' });
+    if (t === 'buono' && scoperto) voci.push({ id: chiave, g, icona: d.icona || '🎟️', sopra: d.sopra || 'Vale per', cosa: d.cosa || 'Un regalo a sorpresa', nota: d.quando || '', allegato: d.allegato, codice: d.codice, d });
     if (t === 'uscita') voci.push({ id: chiave, g, icona: d.icona || '📍', sopra: d.sopra || 'Si esce insieme', cosa: d.cosa || 'Una sorpresa', nota: d.quando || '' });
-    if (t === 'grattavinci' && scoperto) esitoGV(d).premi.forEach(p => voci.push({ id: chiave + '#' + p.k, g, icona: p.icona, sopra: 'Biglietto vincente · ' + (d.nome || 'Gratta e vinci'), cosa: p.cosa, nota: '' }));
+    if (t === 'grattavinci' && scoperto && !d.premio) esitoGV(d).premi.forEach(p => voci.push({ id: chiave + '#' + p.k, g, icona: p.icona, sopra: 'Biglietto vincente · ' + (d.nome || 'Gratta e vinci'), cosa: p.cosa, nota: '' }));
     if (d.premio && (memoria.ha('completati', chiave) || (!GIOCHI.has(t) && !['buono', 'uscita', 'lettera'].includes(t)))) visita(d.premio, chiave + ':p', g);
   };
   Object.keys(C.giorni || {}).map(Number).sort((a, b) => a - b).forEach(g => { if (aperti.has(g)) visita(C.giorni[g], 'g' + g, g); });
@@ -1715,6 +2034,9 @@ function apriPortafoglio() {
     const carta = v => {
       const u = usati[v.id];
       const azioni = h('div', { class: 'pf-azioni' });
+      if (v.d && bloccato(v.d)) { const sb = h('button', { class: 'btn secondario', type: 'button' }, '🔒 Sblocca'); sb.addEventListener('click', () => { azioni.replaceChildren(h('div', { class: 'pf-lk' }, boxLucchetto(() => disegna()))); }); azioni.append(sb); }
+      if (v.codice) azioni.append(h('button', { class: 'btn secondario', type: 'button', onclick: () => copiaCodice(v.codice) }, 'Copia codice'));
+      if (v.allegato) azioni.append(h('button', { class: 'btn secondario', type: 'button', onclick: () => apriVisore(v.allegato) }, 'Apri'));
       if (!u) {
         const usa = h('button', { class: 'btn', type: 'button' }, 'Usa');
         let conferma = false, timer = 0;
@@ -1735,13 +2057,13 @@ function apriPortafoglio() {
         h('div', { class: 'pf-testo' }, h('small', null, v.sopra), h('strong', null, v.cosa), h('span', { class: 'pf-nota' }, v.nota ? v.nota + ' · ' : '', apri)),
         azioni);
     };
-    foglio.replaceChildren(
+    foglio.replaceChildren(...[
       h('h2', null, 'Il tuo portafoglio'),
       h('p', null, voci.length ? 'Qui trovi tutti i buoni e i biglietti delle caselle. Usali quando vuoi: tocca "Usa" e poi conferma.' : 'Ancora vuoto: aprendo le caselle, i buoni e i biglietti vincenti finiscono qui.'),
       daUsare.length ? h('ul', { class: 'pf-lista' }, daUsare.map(carta)) : (voci.length ? h('p', { class: 'nota' }, 'Hai usato tutti i buoni. Altri in arrivo! 🎁') : null),
       usate.length ? h('p', { class: 'pf-sezione' }, 'Già usati') : null,
       usate.length ? h('ul', { class: 'pf-lista' }, usate.map(carta)) : null,
-      h('div', { class: 'btn-riga' }, h('button', { class: 'btn secondario', type: 'button', onclick: () => chiudiFoglio() }, 'Chiudi')));
+      h('div', { class: 'btn-riga' }, h('button', { class: 'btn secondario', type: 'button', onclick: () => chiudiFoglio() }, 'Chiudi'))].filter(Boolean));
   };
   disegna();
   apriFoglio(...foglio.childNodes);
