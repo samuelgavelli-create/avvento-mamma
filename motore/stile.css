@@ -678,3 +678,30 @@ body.con-barra .foglio{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
 .buono-lslot{flex-basis:100%}
 .buono-lslot:empty,.buono-cslot:empty{display:none}
 .buono-bslot{display:contents}
+
+/* pianoforte con tutorial */
+.pn{margin-top:.3rem}
+.pn-intro{margin:0 0 .6rem;text-align:center;color:var(--tenue);font-size:.92rem}
+.pn-spartito{max-height:150px;overflow:auto;padding:.6rem .5rem;border-radius:12px;background:color-mix(in srgb,var(--oro-1) 30%,var(--carta));border:1.5px solid color-mix(in srgb,var(--oro-2) 50%,transparent)}
+.pn-riga{display:flex;flex-wrap:wrap;gap:3px 5px;margin:0 0 .45rem;justify-content:center}
+.pn-riga:last-child{margin-bottom:0}
+.pn-s{display:inline-flex;flex-direction:column;align-items:center;padding:2px 4px;border-radius:7px;line-height:1.1;transition:background .2s}
+.pn-s i{font-style:normal;font-weight:700;font-size:.92rem;color:var(--inchiostro)}
+.pn-s b{font-size:.62rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--tenue)}
+.pn-s.fatta i{color:#2E9E5B}.pn-s.fatta b{color:#2E9E5B}
+.pn-s.ora{background:var(--accento)}.pn-s.ora i,.pn-s.ora b{color:#fff}
+.pn-s.demo{background:var(--oro-2)}.pn-s.demo i,.pn-s.demo b{color:#fff}
+.pn-barra{height:5px;margin:.6rem 0 .2rem;border-radius:3px;background:color-mix(in srgb,var(--inchiostro) 10%,transparent);overflow:hidden}
+.pn-barra span{display:block;height:100%;width:0;background:#2E9E5B;transition:width .25s}
+.pn-guida{min-height:2.8em;margin:.4rem 0 .6rem;text-align:center;font-size:1.05rem}
+.pn-guida b{color:var(--accento);font-size:1.25rem}
+.pn-tastiera{position:relative;display:flex;height:170px;padding:10px 6px 8px;border-radius:12px 12px 14px 14px;background:linear-gradient(#3A1E14,#1E0E08);box-shadow:inset 0 3px 0 rgba(255,255,255,.08),0 6px 14px rgba(0,0,0,.25);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pn-b{flex:1;position:relative;margin:0 1.5px;border:0;border-radius:0 0 7px 7px;background:linear-gradient(#fff 80%,#ECE6DA);box-shadow:inset 0 -5px 0 #D8D0C0;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;font:800 .72rem/1 var(--f-testo);color:#7A7066;-webkit-tap-highlight-color:transparent}
+.pn-n{position:absolute;top:10px;left:calc(6px + (100% - 12px) * var(--k) / 8);width:calc((100% - 12px) / 8 * .62);height:58%;transform:translateX(-50%);border:0;border-radius:0 0 5px 5px;background:linear-gradient(#3B3B3B,#111);box-shadow:inset 0 -4px 0 #000;cursor:pointer;z-index:2;-webkit-tap-highlight-color:transparent}
+.pn-b.prossimo{background:linear-gradient(#FFE7A8 70%,#F6C95B);box-shadow:inset 0 -5px 0 #D9A63A,0 0 0 3px var(--accento);color:#5A3A00;animation:pn-pulsa 1s ease-in-out infinite}
+.pn-n.prossimo{background:linear-gradient(#E0A93A,#9A6A10);box-shadow:0 0 0 3px var(--accento)}
+.pn-b.giu{background:linear-gradient(#E9F6EE,#BFE3CB);box-shadow:inset 0 -2px 0 #9ACDAE;transform:translateY(2px)}
+.pn-n.giu{background:linear-gradient(#2E9E5B,#1B6B3B)}
+@keyframes pn-pulsa{50%{box-shadow:inset 0 -5px 0 #D9A63A,0 0 0 6px color-mix(in srgb,var(--accento) 40%,transparent)}}
+.pn-com{justify-content:center;gap:8px}
+@media (prefers-reduced-motion:reduce){.pn-b.prossimo{animation:none}}

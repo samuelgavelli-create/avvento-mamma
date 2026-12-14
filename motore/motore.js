@@ -26,7 +26,7 @@ const PER = C.per || '';
 const ID = C.id || location.pathname.replace(/index\.html$/, '');
 const HA25 = !!GIORNI[25];
 const N = HA25 ? 25 : 24;
-const GIOCHI = new Set(['quiz', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
+const GIOCHI = new Set(['quiz', 'piano', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
 
 /* ---------- utilità ---------- */
 function h(tag, props, ...figli) {
@@ -168,8 +168,8 @@ const SVG_BISCOTTO = '<svg viewBox="0 0 200 224"><defs><linearGradient id="bz" x
   + '<g data-pezzo="testa"><circle cx="100" cy="46" r="34"/><circle cx="88" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="112" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="80" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><circle cx="120" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><path d="M87 55q13 12 26 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>'
   + '</g><g data-pezzo="busto-deco"><circle cx="100" cy="96" r="6" fill="#e03131"/><circle cx="100" cy="118" r="6" fill="#fff"/><circle cx="100" cy="140" r="6" fill="#2f9e44"/>'
   + '<path d="M84 80l8 6 8-6 8 6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-const ICONE = { regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const ICONE = { piano: '🎹', regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { piano: 'Suona con me', regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -204,8 +204,19 @@ const Suono = (() => {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.05);
   }
+  function nota(f, dopo = 0, dur = 1.2) {
+    const era = attivo; attivo = true; const c = ac(); attivo = era; if (!c) return;
+    const t = c.currentTime + dopo;
+    [[1, 0.22, 'triangle'], [2, 0.06, 'sine'], [3, 0.025, 'sine']].forEach(([m, v, tipo]) => {
+      const o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.value = f * m;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(v * 0.35, t + 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05);
+    });
+  }
   function campana(f, dopo, vol = 0.12) { tono(f, dopo, 1.6, vol); tono(f * 2.76, dopo, 0.5, vol * 0.35); tono(f * 5.4, dopo, 0.25, vol * 0.15); }
   return {
+    nota,
     tick: () => tono(1400, 0, 0.05, 0.05, 'triangle'),
     bussa: () => { tono(150, 0, 0.14, 0.35, 'sine', 70); rumore(0, 0.07, 0.12, 400, 0.8, 'lowpass'); tono(140, 0.13, 0.12, 0.25, 'sine', 70); },
     strappo: () => { rumore(0, 0.22, 0.22, 2600, 0.7); rumore(0.06, 0.18, 0.14, 4200, 1.2); },
@@ -1804,6 +1815,85 @@ const RENDER = {
       else { esito.textContent = ERRORI[(tentativi - 1) % ERRORI.length]; esito.className = 'i-esito no'; form.animate(SCUOTI, 400); Suono.errore(); vibra(40); input.select(); }
     });
     x.el.append(h('p', { class: 'i-domanda' }, righe(d.domanda)), form, esito, lista, aiuto);
+  },
+
+  /* Pianoforte con tutorial: il tasto da suonare si illumina, nota per nota.
+     d.note: ["mi 1 Jin", "mi 1 gle", ..., "/", ...]  (nota, durata in battiti, sillaba; "/" va a capo)
+     note: do re mi fa sol la si do2 e diesis do# re# fa# sol# la#. d.tempo (bpm), d.intro, d.fatto. */
+  piano(d, x) {
+    const FREQ = { 'do': 261.63, 'do#': 277.18, 're': 293.66, 're#': 311.13, 'mi': 329.63, 'fa': 349.23, 'fa#': 369.99, 'sol': 392, 'sol#': 415.3, 'la': 440, 'la#': 466.16, 'si': 493.88, 'do2': 523.25 };
+    const NOME = n => ({ 'do2': 'Do' }[n] || n[0].toUpperCase() + n.slice(1));
+    const brano = [], righe = [[]];
+    (d.note || []).forEach(t => {
+      if (t === '/') return righe.push([]);
+      const [n, dur, ...s] = String(t).trim().split(/\s+/);
+      const nota = { n: n.toLowerCase(), dur: +dur || 1, s: s.join(' ') || NOME(n), i: brano.length };
+      brano.push(nota); righe[righe.length - 1].push(nota);
+    });
+    const beat = 60 / (d.tempo || 160);
+    let idx = 0, fatto = false, demo = null;
+    const sill = [];
+    const spartito = h('div', { class: 'pn-spartito' }, righe.filter(r => r.length).map(r => h('p', { class: 'pn-riga' },
+      r.map(nt => { const el = h('span', { class: 'pn-s' }, h('i', null, nt.s), h('b', null, NOME(nt.n))); sill[nt.i] = el; return el; }))));
+    const guida = h('p', { class: 'pn-guida', 'aria-live': 'polite' });
+    const barra = h('div', { class: 'pn-barra' }, h('span'));
+    const tasti = {};
+    const bianchi = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si', 'do2'], neri = { 'do#': 1, 're#': 2, 'fa#': 4, 'sol#': 5, 'la#': 6 };
+    const tastiera = h('div', { class: 'pn-tastiera' });
+    const premi = n => e => { e.preventDefault(); suona(n); };
+    bianchi.forEach(n => { tasti[n] = h('button', { class: 'pn-b', type: 'button', 'aria-label': NOME(n), onpointerdown: premi(n), onclick: e => { if (e.detail === 0) suona(n); } }, h('span', null, NOME(n))); tastiera.append(tasti[n]); });
+    Object.entries(neri).forEach(([n, k]) => { tasti[n] = h('button', { class: 'pn-n', type: 'button', 'aria-label': NOME(n), style: { '--k': k }, onpointerdown: premi(n), onclick: e => { if (e.detail === 0) suona(n); } }); tastiera.append(tasti[n]); });
+    const bAscolta = h('button', { class: 'btn secondario', type: 'button', onclick: () => (demo ? ferma() : ascolta()) }, '▶ Ascolta');
+    const bDaccapo = h('button', { class: 'btn secondario', type: 'button', onclick: () => { ferma(); idx = 0; aggiorna(); } }, '↺ Da capo');
+    function accendi(n, ms = 220) { const t = tasti[n]; if (!t) return; t.classList.add('giu'); setTimeout(() => t.classList.remove('giu'), ms); }
+    function aggiorna() {
+      Object.values(tasti).forEach(t => t.classList.remove('prossimo'));
+      sill.forEach((s, i) => { s.classList.toggle('fatta', i < idx); s.classList.toggle('ora', i === idx && !fatto); });
+      barra.firstChild.style.width = (brano.length ? (idx / brano.length) * 100 : 0) + '%';
+      if (fatto) { guida.replaceChildren(h('b', null, d.fatto || 'Bravissima! 🎹🎄'), h('br'), h('small', null, 'Ora puoi suonarla da sola, o riascoltarla.')); return; }
+      const nt = brano[idx]; if (!nt) return;
+      tasti[nt.n]?.classList.add('prossimo');
+      guida.replaceChildren('Suona ', h('b', null, NOME(nt.n)), ` · “${nt.s}”`);
+      const s = sill[idx]; if (s && idx && !RIDOTTO) s.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+    function suona(n) {
+      Suono.nota(FREQ[n]); accendi(n); vibra(5);
+      if (demo || fatto) return;
+      const nt = brano[idx]; if (!nt) return;
+      if (nt.n === n) {
+        idx++;
+        if (idx >= brano.length) return vinto(true);
+        aggiorna();
+      } else {
+        guida.animate(SCUOTI, 350);
+        const t = tasti[nt.n]; t && t.animate([{ filter: 'brightness(1.4)' }, { filter: 'none' }], { duration: 500 });
+      }
+    }
+    function ascolta() {
+      const da = fatto ? 0 : idx;
+      bAscolta.textContent = '■ Ferma';
+      let t = 0; const timer = [];
+      brano.slice(da).forEach(nt => {
+        timer.push(setTimeout(() => {
+          if (!tastiera.isConnected) return ferma();
+          Suono.nota(FREQ[nt.n], 0, Math.max(0.35, nt.dur * beat * 1.4)); accendi(nt.n, Math.min(400, nt.dur * beat * 900));
+          sill.forEach(s => s.classList.remove('demo')); sill[nt.i]?.classList.add('demo');
+        }, t * 1000));
+        t += nt.dur * beat;
+      });
+      timer.push(setTimeout(ferma, t * 1000 + 300));
+      demo = timer;
+    }
+    function ferma() { if (demo) demo.forEach(clearTimeout); demo = null; bAscolta.textContent = '▶ Ascolta'; sill.forEach(s => s.classList.remove('demo')); }
+    function vinto(festa) {
+      fatto = true; idx = brano.length; aggiorna();
+      if (festa) { Suono.vittoria(); const r = guida.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top, { n: 60 }); }
+      x.fine();
+    }
+    x.el.append(...[d.testo ? paragrafi(d.testo, 'nota') : null,
+      h('div', { class: 'pn' }, d.intro ? h('p', { class: 'pn-intro' }, d.intro) : null, spartito, barra, guida, tastiera,
+        h('div', { class: 'btn-riga pn-com' }, bAscolta, bDaccapo))].filter(Boolean));
+    if (memoria.ha('completati', x.chiave)) vinto(false); else aggiorna();
   },
 
   audio(d, x) {
