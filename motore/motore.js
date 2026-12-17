@@ -26,7 +26,7 @@ const PER = C.per || '';
 const ID = C.id || location.pathname.replace(/index\.html$/, '');
 const HA25 = !!GIORNI[25];
 const N = HA25 ? 25 : 24;
-const GIOCHI = new Set(['quiz', 'piano', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
+const GIOCHI = new Set(['differenze', 'quiz', 'piano', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
 
 /* ---------- utilità ---------- */
 function h(tag, props, ...figli) {
@@ -168,8 +168,8 @@ const SVG_BISCOTTO = '<svg viewBox="0 0 200 224"><defs><linearGradient id="bz" x
   + '<g data-pezzo="testa"><circle cx="100" cy="46" r="34"/><circle cx="88" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="112" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="80" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><circle cx="120" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><path d="M87 55q13 12 26 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>'
   + '</g><g data-pezzo="busto-deco"><circle cx="100" cy="96" r="6" fill="#e03131"/><circle cx="100" cy="118" r="6" fill="#fff"/><circle cx="100" cy="140" r="6" fill="#2f9e44"/>'
   + '<path d="M84 80l8 6 8-6 8 6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-const ICONE = { piano: '🎹', regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { piano: 'Suona con me', regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const ICONE = { differenze: '🔎', piano: '🎹', regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { differenze: 'Trova le differenze', piano: 'Suona con me', regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -1555,6 +1555,86 @@ const RENDER = {
     if (dom.length) mostra();
   },
 
+  differenze(d, x) {
+    /* trova le differenze: due foto (originale e ritoccata), tocca dove cambiano */
+    const diff = d.differenze || [];
+    const n = diff.length;
+    const rapporto = d.rapporto || 0.75; /* altezza / larghezza */
+    const giaFatto = memoria.ha('completati', x.chiave);
+    const trovate = new Set(giaFatto ? diff.map((_, i) => i) : []);
+    let aiuti = d.aiuti == null ? 2 : d.aiuti, finito = giaFatto, errori = [], bloccato = false;
+    const info = h('p', { class: 'm-info df-info' }, giaFatto ? (d.fatto || 'Tutte trovate! 🔎') : (d.testo || `Le due foto sembrano uguali, ma ci sono ${n} differenze. Toccale su una delle due foto.`));
+    const conta = h('div', { class: 'df-conta', 'aria-live': 'polite' });
+    const pallini = diff.map(() => h('span', { class: 'df-pallino' }));
+    conta.append(...pallini);
+    const crea = (src, nome) => {
+      const box = h('div', { class: 'df-foto', style: { aspectRatio: `1 / ${rapporto}`, '--rapp': rapporto }, role: 'img', 'aria-label': nome });
+      box.append(h('img', { src, alt: '', draggable: 'false' }), h('span', { class: 'df-etichetta' }, nome));
+      return box;
+    };
+    const fotoA = crea(d.originale, 'Originale'), fotoB = crea(d.modificata, 'Ritoccata');
+    const scatole = [fotoA, fotoB];
+    const anelli = diff.map((p) => scatole.map(b => {
+      const a = h('span', { class: 'df-anello', style: { left: p.x + '%', top: p.y + '%', width: (p.r * 2) + '%' } });
+      b.append(a); return a;
+    }));
+    const aggiorna = () => {
+      pallini.forEach((p, i) => p.classList.toggle('pieno', i < trovate.size));
+      anelli.forEach((cop, i) => cop.forEach(a => a.classList.toggle('visto', trovate.has(i))));
+    };
+    const vinci = () => {
+      finito = true; aggiorna(); aiuto.hidden = true;
+      info.textContent = d.fatto || 'Tutte trovate! Occhio di falco 🦅';
+      const r = fotoA.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top + 30, { n: 90 }); Suono.vittoria();
+      memoria.aggiungi('completati', x.chiave);
+      x.fine();
+    };
+    const tocca = (box, e) => {
+      if (finito || bloccato) return;
+      const r = box.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width * 100, py = (e.clientY - r.top) / r.width * 100; /* entrambe in % della larghezza */
+      let migliore = -1, dist = Infinity;
+      diff.forEach((p, i) => {
+        const dd = Math.hypot(px - p.x, py - p.y * rapporto);
+        if (dd <= p.r + (d.tolleranza == null ? 3 : d.tolleranza) && dd < dist) { dist = dd; migliore = i; }
+      });
+      if (migliore >= 0 && !trovate.has(migliore)) {
+        trovate.add(migliore); aggiorna(); Suono.giusto(); vibra(20);
+        anelli[migliore].forEach(a => a.animate([{ transform: 'translate(-50%,-50%) scale(1.8)', opacity: 0 }, { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }], { duration: RIDOTTO ? 1 : 380, easing: 'cubic-bezier(.3,1.5,.6,1)' }));
+        if (trovate.size === n) vinci();
+        else info.textContent = `Trovate ${trovate.size} di ${n}`;
+        return;
+      }
+      if (migliore >= 0) return; /* già trovata */
+      const xm = h('span', { class: 'df-x', style: { left: px + '%', top: (py / rapporto) + '%' } }, '✕');
+      box.append(xm); setTimeout(() => xm.remove(), 700);
+      Suono.errore(); vibra([30, 40, 30]);
+      const ora = Date.now(); errori = errori.filter(t => ora - t < 4000); errori.push(ora);
+      if (errori.length >= 4) { /* niente tocchi a raffica */
+        bloccato = true; errori = [];
+        scatole.forEach(b => b.classList.add('df-ferma'));
+        info.textContent = 'Piano, occhi aperti! 👀 Aspetta un attimo…';
+        setTimeout(() => { bloccato = false; scatole.forEach(b => b.classList.remove('df-ferma')); info.textContent = `Trovate ${trovate.size} di ${n}`; }, 2500);
+      }
+    };
+    scatole.forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); tocca(b, e); }));
+    const aiuto = h('button', { class: 'btn-testo', type: 'button' });
+    const scriviAiuto = () => { aiuto.textContent = `💡 Un aiutino (${aiuti})`; aiuto.disabled = !aiuti; };
+    aiuto.addEventListener('click', () => {
+      if (finito || !aiuti) return;
+      const resta = diff.map((_, i) => i).filter(i => !trovate.has(i));
+      const i = resta[Math.floor(Math.random() * resta.length)];
+      aiuti--; scriviAiuto(); Suono.tick();
+      const p = diff[i];
+      const zona = h('span', { class: 'df-zona', style: { left: p.x + '%', top: p.y + '%', width: Math.max(p.r * 2 + 14, 26) + '%' } });
+      fotoB.append(zona); setTimeout(() => zona.remove(), 2600);
+    });
+    scriviAiuto();
+    aggiorna();
+    x.el.append(info, conta, h('div', { class: 'df-coppia' + (d.affiancate ? ' df-affiancate' : '') }, fotoA, fotoB));
+    if (!giaFatto && aiuti) x.el.append(h('div', { class: 'btn-riga centro' }, aiuto));
+    if (giaFatto) aiuto.hidden = true;
+  },
   puzzle(d, x) {
     /* puzzle a scambio: tocca due tessere per scambiarle */
     const col = d.colonne || 4, rig = d.righe || 4, n = col * rig;

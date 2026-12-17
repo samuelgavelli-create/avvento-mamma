@@ -705,3 +705,22 @@ body.con-barra .foglio{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
 @keyframes pn-pulsa{50%{box-shadow:inset 0 -5px 0 #D9A63A,0 0 0 6px color-mix(in srgb,var(--accento) 40%,transparent)}}
 .pn-com{justify-content:center;gap:8px}
 @media (prefers-reduced-motion:reduce){.pn-b.prossimo{animation:none}}
+
+/* trova le differenze */
+.df-conta{display:flex;justify-content:center;gap:.35rem;margin:0 0 .6rem}
+.df-pallino{width:.7rem;height:.7rem;border-radius:50%;border:2px solid var(--oro-2,#cfa14a);transition:background .3s,transform .3s}
+.df-pallino.pieno{background:var(--oro-2,#cfa14a);transform:scale(1.15)}
+.df-coppia{display:grid;gap:.6rem}
+.df-coppia.df-affiancate{grid-template-columns:1fr 1fr;gap:.35rem}
+.df-foto{position:relative;width:100%;margin:0 auto;border-radius:12px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,.18);touch-action:manipulation;cursor:crosshair;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.df-coppia:not(.df-affiancate) .df-foto{width:min(100%,calc((100vh - 15rem) / 2 / var(--rapp)));width:min(100%,calc((100dvh - 15rem) / 2 / var(--rapp)))}
+.df-foto img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.df-foto.df-ferma{filter:grayscale(.6) brightness(.85);transition:filter .3s}
+.df-etichetta{position:absolute;left:.45rem;top:.45rem;padding:.1rem .5rem;border-radius:999px;background:rgba(0,0,0,.45);color:#fff;font-size:.72rem;font-weight:600;letter-spacing:.02em;pointer-events:none}
+.df-anello{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #39d36b;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 12px rgba(57,211,107,.6);opacity:0;pointer-events:none}
+.df-anello.visto{opacity:1}
+.df-x{position:absolute;transform:translate(-50%,-50%);color:#ff3b3b;font-weight:800;font-size:1.6rem;text-shadow:0 0 4px #fff,0 0 2px #fff;pointer-events:none;animation:df-via .7s ease-out forwards}
+@keyframes df-via{0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}30%{transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.df-zona{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:3px dashed var(--luce,#ffd27a);background:rgba(255,210,122,.15);pointer-events:none;animation:df-pulsa 1.3s ease-in-out 2}
+@keyframes df-pulsa{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.df-x,.df-zona{animation:none}}
