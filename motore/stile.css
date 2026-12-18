@@ -724,3 +724,25 @@ body.con-barra .foglio{padding-bottom:calc(5rem + env(safe-area-inset-bottom))}
 .df-zona{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;border:3px dashed var(--luce,#ffd27a);background:rgba(255,210,122,.15);pointer-events:none;animation:df-pulsa 1.3s ease-in-out 2}
 @keyframes df-pulsa{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.df-x,.df-zona{animation:none}}
+
+/* ---------- acchiappa la fortuna ---------- */
+.ac { display: flex; flex-direction: column; gap: 10px; }
+.ac-hud { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.ac-hud b { font-size: 1.5em; margin: 0 2px; color: var(--oro-2); }
+.ac-hud small { opacity: .75; }
+.ac-campo { position: relative; height: 340px; overflow: hidden; border-radius: 16px; touch-action: none; user-select: none; -webkit-user-select: none;
+  background: linear-gradient(180deg, #dfe9f2 0%, #f3f7fb 75%, #ffffff 100%); border: 2px solid var(--oro-2); box-shadow: inset 0 2px 10px rgba(0,0,0,.08); }
+.ac-campo:not(.attivo)::before { content: '🎟️  🍀  🎟️'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 34px; opacity: .35; letter-spacing: 6px; }
+.ac-campo::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: linear-gradient(0deg, #fff, rgba(255,255,255,0)); pointer-events: none; }
+.ac-campo.scossa { animation: ac-scossa .3s; }
+@keyframes ac-scossa { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.ac-ogg { position: absolute; top: 0; width: 56px; height: 56px; font-size: 38px; line-height: 56px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: none; will-change: transform; -webkit-tap-highlight-color: transparent; }
+.ac-ogg.preso { animation: ac-preso .26s forwards; }
+.ac-ogg.brutto { animation: ac-brutto .26s forwards; }
+@keyframes ac-preso { to { opacity: 0; scale: 1.7; } }
+@keyframes ac-brutto { to { opacity: 0; scale: .4; rotate: 40deg; } }
+.ac-punti { position: absolute; font-weight: 700; color: var(--oro-3); pointer-events: none; animation: ac-su .7s forwards; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+.ac-punti.male { color: #c8323a; }
+@keyframes ac-su { to { opacity: 0; transform: translateY(-36px); } }
+.ac-legenda { display: flex; justify-content: center; gap: 16px; margin: 0; opacity: .85; font-size: .95em; }
+.ac-stato { text-align: center; margin: 0; min-height: 2.6em; }

@@ -26,7 +26,7 @@ const PER = C.per || '';
 const ID = C.id || location.pathname.replace(/index\.html$/, '');
 const HA25 = !!GIORNI[25];
 const N = HA25 ? 25 : 24;
-const GIOCHI = new Set(['differenze', 'quiz', 'piano', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
+const GIOCHI = new Set(['acchiappa', 'differenze', 'quiz', 'piano', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
 
 /* ---------- utilità ---------- */
 function h(tag, props, ...figli) {
@@ -168,8 +168,8 @@ const SVG_BISCOTTO = '<svg viewBox="0 0 200 224"><defs><linearGradient id="bz" x
   + '<g data-pezzo="testa"><circle cx="100" cy="46" r="34"/><circle cx="88" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="112" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="80" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><circle cx="120" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><path d="M87 55q13 12 26 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>'
   + '</g><g data-pezzo="busto-deco"><circle cx="100" cy="96" r="6" fill="#e03131"/><circle cx="100" cy="118" r="6" fill="#fff"/><circle cx="100" cy="140" r="6" fill="#2f9e44"/>'
   + '<path d="M84 80l8 6 8-6 8 6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-const ICONE = { differenze: '🔎', piano: '🎹', regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { differenze: 'Trova le differenze', piano: 'Suona con me', regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const ICONE = { acchiappa: '🎟️', differenze: '🔎', piano: '🎹', regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { acchiappa: 'Acchiappa la fortuna', differenze: 'Trova le differenze', piano: 'Suona con me', regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -1684,6 +1684,89 @@ const RENDER = {
     guarda.addEventListener('click', () => { sbircia.hidden = !sbircia.hidden; guarda.textContent = sbircia.hidden ? 'Sbircia la foto' : 'Nascondi la foto'; });
     x.el.append(info, griglia);
     if (!giaFatto) x.el.append(h('div', { class: 'btn-riga' }, guarda), sbircia);
+  },
+
+  /* "Acchiappa la fortuna": tocca gli oggetti che cadono prima che tocchino terra.
+     Punteggio da raggiungere entro il tempo; i "cattivi" tolgono punti. Riprove infinite. */
+  acchiappa(d, x) {
+    const TEMPO = d.tempo || 30, OBIETTIVO = d.obiettivo || 20;
+    const OGG = d.oggetti || [
+      { e: '🎟️', punti: 1, peso: 70, nome: 'biglietto' },
+      { e: '🍀', punti: 3, peso: 10, nome: 'quadrifoglio' },
+      { e: '🪨', punti: -2, peso: 20, nome: 'carbone' }];
+    const pesoTot = OGG.reduce((a, o) => a + o.peso, 0);
+    const scegli = () => { let r = Math.random() * pesoTot; for (const o of OGG) if ((r -= o.peso) < 0) return o; return OGG[0]; };
+    let giaFatto = memoria.ha('completati', x.chiave), inCorso = false, punti = 0, t0 = 0, ultimo = 0, raf = 0, partite = 0;
+    const lPunti = h('b', null, '0'), lTempo = h('b', null, String(TEMPO));
+    const hud = h('div', { class: 'ac-hud' },
+      h('div', null, h('small', null, 'Punti'), lPunti, h('small', null, ' / ' + OBIETTIVO)),
+      h('div', null, h('small', null, 'Tempo'), lTempo, h('small', null, ' s')));
+    const campo = h('div', { class: 'ac-campo' });
+    const legenda = h('p', { class: 'ac-legenda' }, OGG.map(o => h('span', null, o.e + ' ' + (o.punti > 0 ? '+' : '') + o.punti)));
+    const stato = h('p', { class: 'ac-stato', 'aria-live': 'polite' }, giaFatto ? (d.fatto || 'Fortuna acchiappata! 🎉') : (d.testo || `Tocca gli oggetti che cadono prima che arrivino giù. Fai almeno ${OBIETTIVO} punti in ${TEMPO} secondi!`));
+    const btn = h('button', { class: 'btn', type: 'button' }, giaFatto ? 'Gioca ancora' : 'Inizia');
+    const riga = h('div', { class: 'btn-riga centro' }, btn);
+    const vivi = new Set();
+    const pulisci = () => { vivi.forEach(v => v.el.remove()); vivi.clear(); };
+    const spunta = (testo, cx, cy, buono) => {
+      const s = h('span', { class: 'ac-punti' + (buono ? '' : ' male'), style: { left: cx + 'px', top: cy + 'px' } }, testo);
+      campo.append(s); setTimeout(() => s.remove(), 700);
+    };
+    const nuovo = () => {
+      const o = scegli(), W = campo.clientWidth;
+      const el = h('button', { class: 'ac-ogg', type: 'button', 'aria-label': o.nome || 'oggetto' }, o.e);
+      const v = { el, o, x: 8 + Math.random() * Math.max(10, W - 64), y: -56, vel: 0, preso: false };
+      const avanzato = (performance.now() - t0) / 1000 / TEMPO;
+      v.vel = (campo.clientHeight + 60) / (3.1 - 1.1 * avanzato) ;
+      el.style.left = v.x + 'px';
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (!inCorso || v.preso) return;
+        v.preso = true; vivi.delete(v);
+        punti = Math.max(0, punti + o.punti); lPunti.textContent = String(punti);
+        spunta((o.punti > 0 ? '+' : '') + o.punti, v.x + 20, v.y, o.punti > 0);
+        if (o.punti > 0) { Suono.giusto(); vibra(10); } else { Suono.errore(); vibra([30, 30, 30]); campo.classList.remove('scossa'); void campo.offsetWidth; campo.classList.add('scossa'); }
+        el.classList.add(o.punti > 0 ? 'preso' : 'brutto'); setTimeout(() => el.remove(), 260);
+      });
+      campo.append(el); vivi.add(v);
+    };
+    let prec = 0;
+    const giro = now => {
+      if (!campo.isConnected) { inCorso = false; return; }
+      const dt = Math.min(0.05, (now - prec) / 1000); prec = now;
+      const t = (now - t0) / 1000, resto = Math.max(0, TEMPO - t);
+      lTempo.textContent = String(Math.ceil(resto));
+      if (resto <= 0) return fine();
+      const passo = 0.62 - 0.2 * (t / TEMPO);
+      if (t - ultimo > passo) { ultimo = t; nuovo(); }
+      const H = campo.clientHeight;
+      vivi.forEach(v => { v.y += v.vel * dt; v.el.style.transform = `translateY(${v.y}px)`; if (v.y > H) { v.el.remove(); vivi.delete(v); } });
+      raf = requestAnimationFrame(giro);
+    };
+    const inizia = () => {
+      pulisci(); punti = 0; lPunti.textContent = '0'; lTempo.textContent = String(TEMPO); partite++;
+      inCorso = true; riga.hidden = true; campo.classList.add('attivo');
+      stato.textContent = d.via || 'Via! Acchiappa la fortuna 🍀';
+      t0 = prec = performance.now(); ultimo = -1;
+      raf = requestAnimationFrame(giro);
+    };
+    function fine() {
+      inCorso = false; cancelAnimationFrame(raf); pulisci(); campo.classList.remove('attivo'); riga.hidden = false;
+      if (punti >= OBIETTIVO) {
+        stato.textContent = (d.fatto || `${punti} punti: fortuna acchiappata! 🎉`).replace('{punti}', punti);
+        btn.textContent = 'Gioca ancora';
+        const r = campo.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top + 40, { n: 90 }); Suono.vittoria();
+        if (!giaFatto) { giaFatto = true; x.fine(); }
+      } else {
+        Suono.errore();
+        const frasi = d.perso || [`${punti} punti… ne servono ${OBIETTIVO}. La fortuna è scappata, riprova!`, `${punti} punti! Ci sei quasi, occhio al carbone 🪨`, `${punti} punti. Dita più veloci e si vince 😉`];
+        stato.textContent = frasi[(partite - 1) % frasi.length].replace('{punti}', punti);
+        btn.textContent = 'Riprova';
+      }
+    }
+    btn.addEventListener('click', inizia);
+    x.el.append(h('div', { class: 'ac' }, hud, campo, legenda, stato, riga));
+    campo.prova = { inizia, stato: () => ({ punti, inCorso, vivi: vivi.size }) };
   },
 
   benzina(d, x) {
