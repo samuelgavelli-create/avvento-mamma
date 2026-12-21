@@ -1948,17 +1948,18 @@ const RENDER = {
     const decori = SCENA.map(s => h('span', { class: 'ln-decoro' + (s.luna ? ' ln-luna' : ''), 'aria-hidden': 'true', style: { left: s.x + '%', top: s.y + '%', fontSize: (s.s || 30) + 'px' } }, s.e));
     OGG.forEach(o => { o.el = h('span', { class: 'ln-ogg', 'aria-hidden': 'true', style: { left: o.x + '%', top: o.y + '%' } }, o.e); });
     INTR.forEach(o => { o.el = h('span', { class: 'ln-ogg ln-intruso', 'aria-hidden': 'true', style: { left: o.x + '%', top: o.y + '%' } }, o.e); });
+    const btn = h('button', { class: 'btn', type: 'button' }, 'Accendi la lanterna');
+    const cartTesto = h('p', null);
+    const riga = h('div', { class: 'ln-cartello' }, cartTesto, btn);
     const buio = h('div', { class: 'ln-buio' });
     const lume = h('span', { class: 'ln-lume', 'aria-hidden': 'true' }, '🏮');
     const lConta = h('b', null, '0'), barraI = h('i');
     const hud = h('div', { class: 'ln-hud' }, h('span', null, '🕯️'), h('div', { class: 'ln-barra' }, barraI), h('span', { class: 'ln-conta' }, lConta, ' / ' + OGG.length));
     const avvisoEl = h('div', { class: 'ln-avviso', 'aria-hidden': 'true' });
     const campo = h('div', { class: 'ln-campo', tabindex: '0', 'aria-label': 'Scena al buio: trascina la lanterna con il dito, tocca gli oggetti illuminati. Con la tastiera: frecce e Invio' },
-      cielo, alba, sole, colle, decori, INTR.map(o => o.el), OGG.map(o => o.el), buio, lume, hud, avvisoEl);
+      cielo, alba, sole, colle, decori, INTR.map(o => o.el), OGG.map(o => o.el), buio, lume, hud, avvisoEl, riga);
     const elenco = h('ul', { class: 'ln-elenco' }, OGG.map(o => { o.voce = h('li', { title: o.nome }, h('span', null, o.e), h('small', null, o.nome)); return o.voce; }));
     const stato = h('p', { class: 'ln-stato', 'aria-live': 'polite' });
-    const btn = h('button', { class: 'btn', type: 'button' }, 'Accendi la lanterna');
-    const riga = h('div', { class: 'btn-riga centro' }, btn);
     const quanti = () => OGG.filter(o => o.preso).length;
     const disegnaBuio = () => {
       buio.style.background = `radial-gradient(circle at ${lx}px ${ly}px, rgba(255,196,110,.14) 0, rgba(255,196,110,.04) ${R * .55}px, rgba(3,5,16,.6) ${R}px, rgba(3,5,16,.99) ${R * 1.35}px)`;
@@ -1987,7 +1988,7 @@ const RENDER = {
       if (OGG.includes(mig)) trova(mig); else sbaglia(mig);
     };
     campo.addEventListener('pointerdown', e => {
-      if (!gioca) return; e.preventDefault(); campo.setPointerCapture && campo.setPointerCapture(e.pointerId);
+      if (!gioca) return; e.preventDefault(); try { campo.setPointerCapture(e.pointerId); } catch (er) { /* niente */ }
       const [px, py] = punto(e); giu = { px, py, t: performance.now(), mosso: false, mouse: e.pointerType === 'mouse' };
       if (giu.mouse) porta(px, py, 0);
     });
@@ -2043,6 +2044,7 @@ const RENDER = {
       campo.classList.remove('giorno'); segna();
       lx = mx = campo.clientWidth / 2; ly = my = campo.clientHeight * 0.45; R = 60; disegnaBuio();
       gioca = true; riga.hidden = true; campo.classList.add('attivo'); campo.focus({ preventScroll: true });
+      try { campo.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (er) { /* niente */ }
       stato.textContent = d.via || 'Trascina la lanterna col dito. Quando un oggetto della lista è nella luce, toccalo. Attenta agli intrusi!';
       prec = performance.now(); raf = requestAnimationFrame(giro);
     };
@@ -2051,6 +2053,7 @@ const RENDER = {
       buio.style.background = 'rgba(3,5,16,.99)';
       const frasi = d.perso || ['La candela si è spenta… ne hai trovati {n} su {tot}. Riaccendila e riprova!', 'Buio pesto! {n} su {tot}. Ormai sai dove cercare 😉', '{n} su {tot}. Meno intrusi e ce la fai!'];
       stato.textContent = frasi[(partite - 1) % frasi.length].replace('{n}', quanti()).replace('{tot}', OGG.length);
+      cartTesto.textContent = stato.textContent;
       btn.textContent = 'Riaccendi la lanterna'; riga.hidden = false;
     }
     function albeggia(festa) {
@@ -2058,7 +2061,7 @@ const RENDER = {
       OGG.forEach(o => { o.preso = true; }); segna();
       campo.classList.add('giorno');
       stato.textContent = d.fatto || 'Li hai trovati tutti: ecco l\'alba! ☀️';
-      btn.textContent = 'Gioca ancora';
+      btn.textContent = 'Gioca ancora'; cartTesto.textContent = ''; riga.classList.add('giu');
       if (festa) {
         Suono.vittoria();
         setTimeout(() => { const r = campo.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top + r.height * 0.35, { n: 80 }); }, 1600);
@@ -2067,9 +2070,9 @@ const RENDER = {
     }
     btn.addEventListener('click', inizia);
     if (giaFatto) albeggia(false);
-    else stato.textContent = d.testo || 'È la notte più lunga dell\'anno: accendi la lanterna e ritrova gli oggetti nascosti nel buio.';
+    else cartTesto.textContent = d.testo || 'È la notte più lunga dell\'anno: accendi la lanterna e ritrova gli oggetti nascosti nel buio.';
     segna();
-    x.el.append(h('div', { class: 'ln' }, campo, elenco, stato, riga));
+    x.el.append(h('div', { class: 'ln' }, elenco, campo, stato));
     campo.prova = { inizia, tocca, stato: () => ({ gioca, t, R, lx, ly, trovati: quanti(), intrusi: INTR.length, oggetti: OGG.map(o => ({ x: o.x, y: o.y, preso: o.preso })), finti: INTR.map(o => ({ x: o.x, y: o.y })) }), porta: (a, b) => porta(a, b, 0) };
   },
 

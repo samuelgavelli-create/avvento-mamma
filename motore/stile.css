@@ -429,9 +429,14 @@ canvas.fx{z-index:80}
 
 /* ---------- la notte più lunga (lanterna) ---------- */
 .ln { display: flex; flex-direction: column; gap: 10px; }
-.ln-campo { position: relative; height: min(620px, 158vw); min-height: 420px; overflow: hidden; border-radius: 18px; touch-action: none; user-select: none; -webkit-user-select: none; outline: none;
+.ln-campo { position: relative; height: clamp(340px, calc(100svh - 300px), 560px); overflow: hidden; border-radius: 18px; touch-action: pan-y; user-select: none; -webkit-user-select: none; outline: none;
   border: 2px solid var(--oro-2); box-shadow: inset 0 2px 12px rgba(0,0,0,.3); }
-.ln-campo.attivo { cursor: none; }
+.ln-campo.attivo { cursor: none; touch-action: none; }
+.ln-cartello { position: absolute; z-index: 6; left: 14px; right: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; border-radius: 16px; background: rgba(10,14,36,.82); color: #fff3d6; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+.ln-cartello[hidden] { display: none; }
+.ln-cartello p { margin: 0; line-height: 1.35; }
+.ln-cartello p:empty { display: none; }
+.ln-cartello.giu { top: auto; bottom: 14px; transform: none; background: none; box-shadow: none; padding: 0; }
 .ln-campo.scossa { animation: ln-scossa .3s; }
 @keyframes ln-scossa { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .ln-cielo, .ln-alba { position: absolute; inset: 0; }
