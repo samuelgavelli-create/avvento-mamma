@@ -26,7 +26,7 @@ const PER = C.per || '';
 const ID = C.id || location.pathname.replace(/index\.html$/, '');
 const HA25 = !!GIORNI[25];
 const N = HA25 ? 25 : 24;
-const GIOCHI = new Set(['acchiappa', 'differenze', 'quiz', 'piano', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
+const GIOCHI = new Set(['lanterna', 'acchiappa', 'differenze', 'quiz', 'piano', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
 
 /* ---------- utilità ---------- */
 function h(tag, props, ...figli) {
@@ -168,8 +168,8 @@ const SVG_BISCOTTO = '<svg viewBox="0 0 200 224"><defs><linearGradient id="bz" x
   + '<g data-pezzo="testa"><circle cx="100" cy="46" r="34"/><circle cx="88" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="112" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="80" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><circle cx="120" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><path d="M87 55q13 12 26 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>'
   + '</g><g data-pezzo="busto-deco"><circle cx="100" cy="96" r="6" fill="#e03131"/><circle cx="100" cy="118" r="6" fill="#fff"/><circle cx="100" cy="140" r="6" fill="#2f9e44"/>'
   + '<path d="M84 80l8 6 8-6 8 6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-const ICONE = { acchiappa: '🎟️', differenze: '🔎', piano: '🎹', regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { acchiappa: 'Acchiappa la fortuna', differenze: 'Trova le differenze', piano: 'Suona con me', regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const ICONE = { lanterna: '🏮', acchiappa: '🎟️', differenze: '🔎', piano: '🎹', regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { lanterna: 'La notte più lunga', acchiappa: 'Acchiappa la fortuna', differenze: 'Trova le differenze', piano: 'Suona con me', regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -1912,6 +1912,165 @@ const RENDER = {
     if (giaFatto) { r = ROUND.length; segna(); stato.textContent = d.fatto || 'Tutti i round superati! Che occhio 🎉'; riga.hidden = true; giusto = 1; metti(); premio.hidden = false; alza(1, true); }
     else { segna(); stato.textContent = d.testo || 'Il buono è nascosto sotto uno dei tre pacchi. Guarda bene, seguilo mentre si mescolano e poi toccalo. Round sempre più veloci!'; }
     x.el.append(h('div', { class: 'rg' }, pallini, pista, stato, riga));
+  },
+
+  /* "La notte più lunga" (solstizio d'inverno): la scena è al buio, si trascina una lanterna
+     col dito e si TOCCANO gli oggetti della lista quando sono nella luce. In giro ci sono
+     anche oggetti intrusi: toccarne uno consuma la candela. Trovati tutti, arriva l'alba.
+     d.oggetti [{e, nome, x, y}] (x, y in %), d.intrusi [emoji], d.tempo (s), d.penalita (s). */
+  lanterna(d, x) {
+    const TEMPO = d.tempo || 90, MULTA = d.penalita ?? 6;
+    const OGG = (d.oggetti || [
+      { e: '⭐', nome: 'la stella', x: 20, y: 18 }, { e: '🎁', nome: 'il regalo', x: 72, y: 70 },
+      { e: '🔔', nome: 'la campanella', x: 45, y: 40 }]).map(o => ({ ...o, preso: false }));
+    const SCENA = d.scena || [
+      { e: '🌙', x: 85, y: 6, s: 30, luna: 1 }, { e: '✦', x: 10, y: 5, s: 12 }, { e: '✦', x: 33, y: 9, s: 9 }, { e: '✦', x: 58, y: 4, s: 11 },
+      { e: '✦', x: 70, y: 16, s: 8 }, { e: '✦', x: 48, y: 14, s: 7 }, { e: '✦', x: 92, y: 22, s: 9 }, { e: '✦', x: 20, y: 20, s: 8 },
+      { e: '🌲', x: 6, y: 40, s: 44 }, { e: '🌲', x: 16, y: 45, s: 34 }, { e: '🏠', x: 31, y: 43, s: 42 }, { e: '🌲', x: 47, y: 40, s: 30 },
+      { e: '⛪', x: 58, y: 41, s: 40 }, { e: '🏡', x: 76, y: 44, s: 38 }, { e: '🌲', x: 92, y: 41, s: 46 },
+      { e: '⛄', x: 80, y: 64, s: 34 }, { e: '🦌', x: 14, y: 70, s: 32 }, { e: '🛷', x: 48, y: 90, s: 28 }, { e: '🎄', x: 57, y: 60, s: 30 },
+      { e: '🌲', x: 94, y: 86, s: 32 }, { e: '🌲', x: 4, y: 92, s: 30 }, { e: '🏘️', x: 30, y: 58, s: 34 }];
+    /* intrusi in posizioni fisse (stesse a ogni partita), lontani dagli oggetti veri */
+    let seme = [...String(x.chiave)].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0;
+    const caso = () => ((seme = (seme * 1664525 + 1013904223) >>> 0) / 4294967296);
+    const occupati = OGG.map(o => [o.x, o.y]).concat(SCENA.filter(s => (s.s || 30) > 20).map(s => [s.x, s.y]));
+    const INTR = [];
+    for (const e of (d.intrusi || [])) {
+      for (let prova = 0; prova < 200; prova++) {
+        const p = [6 + caso() * 88, 10 + caso() * 84];
+        if (occupati.every(q => Math.hypot(q[0] - p[0], (q[1] - p[1]) * 1.5) > 9)) { occupati.push(p); INTR.push({ e, x: p[0], y: p[1] }); break; }
+      }
+    }
+    let giaFatto = memoria.ha('completati', x.chiave), gioca = false, raf = 0, prec = 0, t = 0, partite = 0, sbagli = 0;
+    let lx = 0, ly = 0, mx = 0, my = 0, R = 60, giu = null;
+    const cielo = h('div', { class: 'ln-cielo' }), alba = h('div', { class: 'ln-alba' }), sole = h('div', { class: 'ln-sole' });
+    const colle = h('div', { class: 'ln-colle' });
+    const decori = SCENA.map(s => h('span', { class: 'ln-decoro' + (s.luna ? ' ln-luna' : ''), 'aria-hidden': 'true', style: { left: s.x + '%', top: s.y + '%', fontSize: (s.s || 30) + 'px' } }, s.e));
+    OGG.forEach(o => { o.el = h('span', { class: 'ln-ogg', 'aria-hidden': 'true', style: { left: o.x + '%', top: o.y + '%' } }, o.e); });
+    INTR.forEach(o => { o.el = h('span', { class: 'ln-ogg ln-intruso', 'aria-hidden': 'true', style: { left: o.x + '%', top: o.y + '%' } }, o.e); });
+    const buio = h('div', { class: 'ln-buio' });
+    const lume = h('span', { class: 'ln-lume', 'aria-hidden': 'true' }, '🏮');
+    const lConta = h('b', null, '0'), barraI = h('i');
+    const hud = h('div', { class: 'ln-hud' }, h('span', null, '🕯️'), h('div', { class: 'ln-barra' }, barraI), h('span', { class: 'ln-conta' }, lConta, ' / ' + OGG.length));
+    const avvisoEl = h('div', { class: 'ln-avviso', 'aria-hidden': 'true' });
+    const campo = h('div', { class: 'ln-campo', tabindex: '0', 'aria-label': 'Scena al buio: trascina la lanterna con il dito, tocca gli oggetti illuminati. Con la tastiera: frecce e Invio' },
+      cielo, alba, sole, colle, decori, INTR.map(o => o.el), OGG.map(o => o.el), buio, lume, hud, avvisoEl);
+    const elenco = h('ul', { class: 'ln-elenco' }, OGG.map(o => { o.voce = h('li', { title: o.nome }, h('span', null, o.e), h('small', null, o.nome)); return o.voce; }));
+    const stato = h('p', { class: 'ln-stato', 'aria-live': 'polite' });
+    const btn = h('button', { class: 'btn', type: 'button' }, 'Accendi la lanterna');
+    const riga = h('div', { class: 'btn-riga centro' }, btn);
+    const quanti = () => OGG.filter(o => o.preso).length;
+    const disegnaBuio = () => {
+      buio.style.background = `radial-gradient(circle at ${lx}px ${ly}px, rgba(255,196,110,.14) 0, rgba(255,196,110,.04) ${R * .55}px, rgba(3,5,16,.6) ${R}px, rgba(3,5,16,.99) ${R * 1.35}px)`;
+      lume.style.transform = `translate(${lx}px, ${ly + R * .8}px)`;
+    };
+    const segna = () => {
+      OGG.forEach(o => { o.el.classList.toggle('preso', o.preso); o.voce.classList.toggle('preso', o.preso); });
+      barraI.style.width = Math.max(0, 100 - t / TEMPO * 100) + '%'; lConta.textContent = quanti();
+    };
+    const avvisa = (testo, male) => {
+      avvisoEl.textContent = testo; avvisoEl.className = 'ln-avviso ' + (male ? 'male' : 'bene');
+      void avvisoEl.offsetWidth; avvisoEl.classList.add('via');
+    };
+    const punto = e => { const r = campo.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const porta = (px, py, su) => { mx = Math.min(campo.clientWidth, Math.max(0, px)); my = Math.min(campo.clientHeight, Math.max(0, py - su)); };
+    /* tocco: cerca l'oggetto più vicino al punto toccato, purché sia nella luce */
+    const tocca = (px, py) => {
+      const W = campo.clientWidth, H = campo.clientHeight;
+      let mig = null, dm = 1e9;
+      for (const o of OGG.concat(INTR)) {
+        if (o.preso) continue;
+        const ox = o.x / 100 * W, oy = o.y / 100 * H, dd = Math.hypot(ox - px, oy - py);
+        if (dd < 30 && dd < dm && Math.hypot(ox - lx, oy - ly) < R * 0.95) { mig = o; dm = dd; }
+      }
+      if (!mig) return;
+      if (OGG.includes(mig)) trova(mig); else sbaglia(mig);
+    };
+    campo.addEventListener('pointerdown', e => {
+      if (!gioca) return; e.preventDefault(); campo.setPointerCapture && campo.setPointerCapture(e.pointerId);
+      const [px, py] = punto(e); giu = { px, py, t: performance.now(), mosso: false, mouse: e.pointerType === 'mouse' };
+      if (giu.mouse) porta(px, py, 0);
+    });
+    campo.addEventListener('pointermove', e => {
+      if (!gioca) return;
+      const [px, py] = punto(e);
+      if (e.pointerType === 'mouse') { porta(px, py, 0); if (giu) giu.mosso = giu.mosso || Math.hypot(px - giu.px, py - giu.py) > 8; return; }
+      if (!giu) return;
+      if (!giu.mosso && Math.hypot(px - giu.px, py - giu.py) > 10) giu.mosso = true;
+      if (giu.mosso) porta(px, py, 64);
+    });
+    const su = e => {
+      if (!gioca || !giu) return;
+      const [px, py] = punto(e);
+      if (!giu.mosso && performance.now() - giu.t < 450) tocca(px, py);
+      giu = null;
+    };
+    campo.addEventListener('pointerup', su);
+    campo.addEventListener('pointercancel', () => { giu = null; });
+    campo.addEventListener('keydown', e => {
+      if (!gioca) return;
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); return tocca(lx, ly); }
+      const p = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[e.key];
+      if (!p) return; e.preventDefault(); porta(mx + p[0], my + p[1], 0);
+    });
+    function trova(o) {
+      o.preso = true; segna(); Suono.giusto(); vibra(15);
+      const r = campo.getBoundingClientRect(); FX.coriandoli(r.left + o.x / 100 * r.width, r.top + o.y / 100 * r.height, { n: 16 });
+      const n = quanti();
+      if (n === OGG.length) return albeggia(true);
+      avvisa('✓ ' + o.nome, false);
+      stato.textContent = (d.trovato || 'Trovato {cosa}! Ne mancano {resto}.').replace('{cosa}', o.nome).replace('{resto}', OGG.length - n);
+    }
+    function sbaglia(o) {
+      sbagli++; t = Math.min(TEMPO, t + MULTA); Suono.errore(); vibra([30, 30, 30]);
+      o.el.classList.remove('no'); void o.el.offsetWidth; o.el.classList.add('no');
+      campo.classList.remove('scossa'); void campo.offsetWidth; campo.classList.add('scossa');
+      avvisa(`−${MULTA} s`, true);
+      const frasi = d.sbagliato || ['Quello non c\'entra niente! La candela si consuma 🕯️', 'Intruso! Guarda bene la lista 👀', 'Nooo, non era quello. Occhio agli impostori!'];
+      stato.textContent = frasi[(sbagli - 1) % frasi.length];
+    }
+    const giro = now => {
+      if (!campo.isConnected) { gioca = false; return; }
+      const dt = Math.min(0.05, (now - prec) / 1000); prec = now; t += dt;
+      const k = 1 - Math.pow(0.0005, dt); lx += (mx - lx) * k; ly += (my - ly) * k;
+      R = Math.max(40, Math.min(64, campo.clientWidth * 0.16) * (1 - 0.3 * t / TEMPO));
+      disegnaBuio(); segna();
+      if (t >= TEMPO) return spenta();
+      raf = requestAnimationFrame(giro);
+    };
+    const inizia = () => {
+      OGG.forEach(o => { o.preso = false; }); t = 0; sbagli = 0; partite++; giu = null;
+      campo.classList.remove('giorno'); segna();
+      lx = mx = campo.clientWidth / 2; ly = my = campo.clientHeight * 0.45; R = 60; disegnaBuio();
+      gioca = true; riga.hidden = true; campo.classList.add('attivo'); campo.focus({ preventScroll: true });
+      stato.textContent = d.via || 'Trascina la lanterna col dito. Quando un oggetto della lista è nella luce, toccalo. Attenta agli intrusi!';
+      prec = performance.now(); raf = requestAnimationFrame(giro);
+    };
+    function spenta() {
+      gioca = false; cancelAnimationFrame(raf); campo.classList.remove('attivo'); Suono.errore(); vibra([40, 40, 40]);
+      buio.style.background = 'rgba(3,5,16,.99)';
+      const frasi = d.perso || ['La candela si è spenta… ne hai trovati {n} su {tot}. Riaccendila e riprova!', 'Buio pesto! {n} su {tot}. Ormai sai dove cercare 😉', '{n} su {tot}. Meno intrusi e ce la fai!'];
+      stato.textContent = frasi[(partite - 1) % frasi.length].replace('{n}', quanti()).replace('{tot}', OGG.length);
+      btn.textContent = 'Riaccendi la lanterna'; riga.hidden = false;
+    }
+    function albeggia(festa) {
+      gioca = false; cancelAnimationFrame(raf); campo.classList.remove('attivo');
+      OGG.forEach(o => { o.preso = true; }); segna();
+      campo.classList.add('giorno');
+      stato.textContent = d.fatto || 'Li hai trovati tutti: ecco l\'alba! ☀️';
+      btn.textContent = 'Gioca ancora';
+      if (festa) {
+        Suono.vittoria();
+        setTimeout(() => { const r = campo.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top + r.height * 0.35, { n: 80 }); }, 1600);
+        setTimeout(() => { riga.hidden = false; if (!giaFatto) { giaFatto = true; x.fine(); } }, 2600);
+      } else riga.hidden = false;
+    }
+    btn.addEventListener('click', inizia);
+    if (giaFatto) albeggia(false);
+    else stato.textContent = d.testo || 'È la notte più lunga dell\'anno: accendi la lanterna e ritrova gli oggetti nascosti nel buio.';
+    segna();
+    x.el.append(h('div', { class: 'ln' }, campo, elenco, stato, riga));
+    campo.prova = { inizia, tocca, stato: () => ({ gioca, t, R, lx, ly, trovati: quanti(), intrusi: INTR.length, oggetti: OGG.map(o => ({ x: o.x, y: o.y, preso: o.preso })), finti: INTR.map(o => ({ x: o.x, y: o.y })) }), porta: (a, b) => porta(a, b, 0) };
   },
 
   memory(d, x) {
