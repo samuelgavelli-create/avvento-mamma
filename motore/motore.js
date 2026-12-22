@@ -26,7 +26,7 @@ const PER = C.per || '';
 const ID = C.id || location.pathname.replace(/index\.html$/, '');
 const HA25 = !!GIORNI[25];
 const N = HA25 ? 25 : 24;
-const GIOCHI = new Set(['lanterna', 'acchiappa', 'differenze', 'quiz', 'piano', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
+const GIOCHI = new Set(['albero', 'tombola', 'lanterna', 'acchiappa', 'differenze', 'quiz', 'piano', 'regalo', 'grattavinci', 'benzina', 'puzzle', 'memory', 'indovinello', 'impiccato', 'attraversa', 'lotteria']);
 
 /* ---------- utilità ---------- */
 function h(tag, props, ...figli) {
@@ -168,8 +168,8 @@ const SVG_BISCOTTO = '<svg viewBox="0 0 200 224"><defs><linearGradient id="bz" x
   + '<g data-pezzo="testa"><circle cx="100" cy="46" r="34"/><circle cx="88" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="112" cy="40" r="4.5" fill="#fff" stroke="none"/><circle cx="80" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><circle cx="120" cy="54" r="5" fill="#f08a8a" stroke="none" opacity=".7"/><path d="M87 55q13 12 26 0" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/></g>'
   + '</g><g data-pezzo="busto-deco"><circle cx="100" cy="96" r="6" fill="#e03131"/><circle cx="100" cy="118" r="6" fill="#fff"/><circle cx="100" cy="140" r="6" fill="#2f9e44"/>'
   + '<path d="M84 80l8 6 8-6 8 6 8-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-const ICONE = { lanterna: '🏮', acchiappa: '🎟️', differenze: '🔎', piano: '🎹', regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
-const TITOLI = { lanterna: 'La notte più lunga', acchiappa: 'Acchiappa la fortuna', differenze: 'Trova le differenze', piano: 'Suona con me', regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
+const ICONE = { albero: '🎄', tombola: '🎱', lanterna: '🏮', acchiappa: '🎟️', differenze: '🔎', piano: '🎹', regalo: '🎁', benzina: '⛽', puzzle: '🧩', lotteria: '🎟️', attraversa: '🎮', impiccato: '🍪', scherzo: '🤔', grattavinci: '🎰', frase: '✨', lettera: '💌', foto: '📷', buono: '🎟️', uscita: '📍', quiz: '❓', memory: '🃏', indovinello: '🔍', audio: '🎧', video: '🎬', musica: '🎵' };
+const TITOLI = { albero: "L'albero dei 24 giorni", tombola: 'La tombola di Natale', lanterna: 'La notte più lunga', acchiappa: 'Acchiappa la fortuna', differenze: 'Trova le differenze', piano: 'Suona con me', regalo: "Dov'è il regalo?", benzina: 'Fai il pieno!', puzzle: 'Puzzle', lotteria: 'Lotteria di Natale', attraversa: 'Attraversa la strada', impiccato: 'Indovina la frase', scherzo: 'Chi è questa?', grattavinci: 'Gratta e vinci', frase: 'Un pensiero per te', lettera: 'Una lettera per te', foto: 'Un ricordo', buono: 'Un buono tutto per te', uscita: 'Si esce!', quiz: 'Quiz', memory: 'Memory', indovinello: 'Indovinello', audio: 'Ascolta', video: 'Guarda', musica: 'Una canzone per te' };
 
 /* ---------- suoni (sintetizzati, nessun file) ---------- */
 const Suono = (() => {
@@ -2074,6 +2074,150 @@ const RENDER = {
     segna();
     x.el.append(h('div', { class: 'ln' }, elenco, campo, stato));
     campo.prova = { inizia, tocca, stato: () => ({ gioca, t, R, lx, ly, trovati: quanti(), intrusi: INTR.length, oggetti: OGG.map(o => ({ x: o.x, y: o.y, preso: o.preso })), finti: INTR.map(o => ({ x: o.x, y: o.y })) }), porta: (a, b) => porta(a, b, 0) };
+  },
+
+  /* "La tombola di Natale": una cartella, i numeri escono uno alla volta col loro nome della
+     smorfia. Si toccano sulla cartella prima che qualcun altro in famiglia faccia tombola.
+     d.cartella = 3 righe da 5 numeri, d.ultimo = numero della cartella che esce per ultimo,
+     d.nomi {numero: nome}, d.avversari [nomi], d.ritmo (s tra un numero e l'altro),
+     d.vuoti = quanti numeri estranei escono, d.margine = numeri in più prima di perdere. */
+  tombola(d, x) {
+    const NOMI = { 1: 'l\'Italia', 2: 'la bambina', 3: 'la gatta', 4: 'il maiale', 5: 'la mano', 7: 'il vaso', 9: 'la figliolanza', 10: 'i fagioli', 11: 'i topolini', 12: 'i soldati', 13: 'Sant\'Antonio', 14: 'l\'ubriaco', 15: 'il ragazzo', 17: 'la disgrazia', 19: 'la risata', 20: 'la festa', 22: 'il pazzo', 23: 'lo scemo', 24: 'le guardie', 25: 'Natale', 31: 'il padrone di casa', 32: 'il capitone', 33: 'gli anni di Cristo', 34: 'la testa', 35: 'l\'uccellino', 37: 'il monaco', 41: 'il coltello', 42: 'il caffè', 43: 'la donna al balcone', 45: 'il vino buono', 46: 'i soldi', 48: 'il morto che parla', 50: 'il pane', 51: 'il giardino', 52: 'la mamma', 53: 'il vecchio', 54: 'il cappello', 55: 'la musica', 56: 'la caduta', 57: 'il gobbo', 58: 'il pacco', 63: 'la sposa', 65: 'il pianto', 68: 'la zuppa cotta', 70: 'il palazzo', 72: 'lo stupore', 74: 'la grotta', 75: 'Pulcinella', 76: 'la fontana', 77: 'le gambe delle donne', 79: 'il ladro', 80: 'la bocca', 81: 'i fiori', 82: 'la tavola imbandita', 83: 'il maltempo', 84: 'la chiesa', 88: 'i caciocavalli', 89: 'la vecchia', 90: 'la paura', ...(d.nomi || {}) };
+    const RIGHE = d.cartella || [[1, 10, 22, 42, 82], [14, 25, 33, 52, 77], [5, 45, 58, 63, 90]];
+    const MIEI = RIGHE.flat(), ULTIMO = d.ultimo || 52, RITMO = (d.ritmo || 2.7) * 1000, VUOTI = d.vuoti ?? 13, MARGINE = d.margine ?? 3;
+    const RIVALI = d.avversari || ['Toni', 'Thomas', 'Samuel'];
+    const FIGURE = [null, null, 'Ambo', 'Terna', 'Quaterna', 'Cinquina'];
+    let giaFatto = memoria.ha('completati', x.chiave), gioca = false, timer = 0, ordine = [], n = 0, partite = 0, meglio = 1, segnati = new Set(), usciti = new Set(), mancano = [];
+    const palla = h('div', { class: 'tb-palla' }, '🎄'), nome = h('div', { class: 'tb-nome', 'aria-live': 'assertive' }, 'Pronti?');
+    const storia = h('div', { class: 'tb-storia', 'aria-hidden': 'true' });
+    const rivali = h('div', { class: 'tb-rivali' });
+    const celle = new Map();
+    const colonna = v => Math.min(8, Math.floor(v / 10));
+    const cartella = h('div', { class: 'tb-cartella' }, RIGHE.map(r => Array.from({ length: 9 }, (_, c) => {
+      const v = r.find(k => colonna(k) === c);
+      if (v == null) return h('span', { class: 'tb-vuota', 'aria-hidden': 'true' });
+      const b = h('button', { class: 'tb-num', type: 'button', disabled: true, 'aria-pressed': 'false' }, String(v));
+      b.addEventListener('click', () => tocca(v)); celle.set(v, b); return b;
+    })));
+    const stato = h('p', { class: 'tb-stato', 'aria-live': 'polite' });
+    const btn = h('button', { class: 'btn', type: 'button' }, giaFatto ? 'Gioca ancora' : 'Inizia la tombola');
+    const riga = h('div', { class: 'btn-riga centro' }, btn);
+    const segna = () => {
+      celle.forEach((b, v) => { b.classList.toggle('segnata', segnati.has(v)); b.setAttribute('aria-pressed', String(segnati.has(v))); });
+      rivali.replaceChildren(...RIVALI.map((nm, i) => h('span', { class: mancano[i] <= 2 ? 'caldo' : '' }, nm, ' ', h('b', null, '−' + mancano[i]))));
+    };
+    const prepara = () => {
+      const altri = mescola(Object.keys(NOMI).map(Number).filter(v => !MIEI.includes(v))).slice(0, VUOTI + MARGINE);
+      ordine = mescola(MIEI.filter(v => v !== ULTIMO).concat(altri.slice(0, VUOTI))).concat(ULTIMO, altri.slice(VUOTI));
+      n = 0; meglio = 1; segnati = new Set(); usciti = new Set(); mancano = RIVALI.map(() => 15);
+    };
+    function tocca(v) {
+      if (!gioca || segnati.has(v)) return;
+      const b = celle.get(v);
+      if (!usciti.has(v)) {
+        Suono.errore(); vibra([20, 30, 20]); if (!RIDOTTO) b.animate(SCUOTI, { duration: 350 });
+        stato.textContent = `Il ${v} non è ancora uscito. Non si bara! 😄`; return;
+      }
+      segnati.add(v); segna(); Suono.giusto(); vibra(12);
+      if (segnati.size === MIEI.length) return vinta(true);
+      const q = Math.max(...RIGHE.map(r => r.filter(k => segnati.has(k)).length));
+      if (q > meglio) {
+        meglio = q; stato.textContent = `${FIGURE[q]}! 🎉 Te ne mancano ${MIEI.length - segnati.size}.`;
+        const r = b.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top, { n: 14 + q * 5 });
+      } else stato.textContent = `Segnato! Te ne mancano ${MIEI.length - segnati.size}.`;
+    }
+    const estrai = () => {
+      if (!palla.isConnected) { gioca = false; return; }
+      if (!gioca) return;
+      if (n >= ordine.length) return persa();
+      const v = ordine[n++]; usciti.add(v);
+      palla.textContent = v; nome.textContent = NOMI[v] || ''; Suono.tick();
+      if (!RIDOTTO) palla.animate([{ transform: 'translateY(-26px) rotate(-120deg) scale(.5)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      if (n > 1) { storia.prepend(h('span', null, String(ordine[n - 2]))); while (storia.children.length > 6) storia.lastChild.remove(); }
+      /* i rivali si avvicinano, ma arrivano a zero solo alla fine del sacchetto */
+      const quota = n / ordine.length;
+      mancano = RIVALI.map((_, i) => Math.max(1 + (i + partite) % RIVALI.length, Math.min(mancano[i], Math.round(15 * (1 - quota)) + (i + partite) % RIVALI.length)));
+      segna(); timer = setTimeout(estrai, RITMO);
+    };
+    const inizia = () => {
+      clearTimeout(timer); prepara(); segna(); storia.replaceChildren(); gioca = true; riga.hidden = true;
+      celle.forEach(b => { b.disabled = false; });
+      palla.textContent = '…'; nome.textContent = 'Si mescola il sacchetto';
+      stato.textContent = d.via || 'Quando esce un tuo numero, toccalo sulla cartella!';
+      timer = setTimeout(estrai, 1100);
+    };
+    const ferma = () => { gioca = false; clearTimeout(timer); celle.forEach(b => { b.disabled = true; }); riga.hidden = false; };
+    function persa() {
+      ferma(); const chi = RIVALI.findIndex((_, i) => (i + partite) % RIVALI.length === 0); mancano[chi] = 0; partite++; segna();
+      Suono.errore(); palla.textContent = '😱'; nome.textContent = `Tombola di ${RIVALI[chi]}!`;
+      const persi = MIEI.filter(v => !segnati.has(v));
+      stato.textContent = `Te ne ${persi.length === 1 ? 'mancava uno' : 'mancavano ' + persi.length}: ${persi.join(', ')}. Rivincita?`;
+      btn.textContent = 'Rivincita';
+    }
+    function vinta(festa) {
+      ferma(); segnati = new Set(MIEI); segna(); palla.textContent = '🏆'; nome.textContent = 'TOMBOLA!';
+      stato.textContent = d.fatto || 'Cartella piena: hai battuto tutti!'; btn.textContent = 'Gioca ancora';
+      if (!festa) return;
+      const r = cartella.getBoundingClientRect(); FX.coriandoli(r.left + r.width / 2, r.top, { n: 100 }); Suono.vittoria(); vibra([20, 40, 20, 40, 60]);
+      if (!giaFatto) { giaFatto = true; setTimeout(() => x.fine(), 1300); }
+    }
+    btn.addEventListener('click', inizia);
+    prepara(); segna();
+    if (giaFatto) vinta(false);
+    else stato.textContent = d.testo || 'I numeri escono uno alla volta: tocca i tuoi sulla cartella e riempila prima degli altri.';
+    x.el.append(h('div', { class: 'tb' }, h('div', { class: 'tb-banco' }, palla, h('div', { class: 'tb-detto' }, nome, storia)), rivali, cartella, stato, riga));
+  },
+
+  /* "L'albero dei 24 giorni" (Vigilia): ogni pallina è una casella già aperta. Si toccano tutte,
+     ognuna si accende e racconta il suo giorno; poi si accende la stella e arriva il premio.
+     d.palline [{ e, testo }] in ordine di giorno, d.testo, d.stella (invito), d.fatto. */
+  albero(d, x) {
+    const PALLE = d.palline || [], N_P = PALLE.length;
+    let giaFatto = memoria.ha('completati', x.chiave), finito = giaFatto;
+    const accese = new Set(giaFatto ? PALLE.map((_, i) => i) : []);
+    /* righe sempre più larghe dall'alto: 2,3,4,4,5,5 = 23 */
+    const FILE = d.file || [2, 3, 4, 4, 5, 5], POSTI = [];
+    FILE.forEach((q, r) => { const y = 21 + r * (64 / (FILE.length - 1)), largo = 9 + r * 6.4; for (let i = 0; i < q; i++) POSTI.push([50 + (i / (q - 1) - 0.5) * 2 * largo, y + (Math.abs(i / (q - 1) - 0.5) < 0.3 ? 1.6 : 0)]); });
+    const COL = ['#d3343c', '#e0a52e', '#2f7fb8', '#b5477f', '#e8772e'];
+    const ordine = POSTI.map((_, i) => i); /* giorni sparsi sull'albero, sempre allo stesso modo */
+    for (let i = ordine.length - 1, s = 11; i > 0; i--) { s = (s * 73 + 41) % 1009; const j = s % (i + 1); [ordine[i], ordine[j]] = [ordine[j], ordine[i]]; }
+    const conta = h('b', null, '0');
+    const stella = h('button', { class: 'al-stella', type: 'button', 'aria-label': 'La stella in cima', disabled: true, html: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6l3 6.9 7.4.6-5.6 4.9 1.7 7.3L12 17.4l-6.5 3.9 1.7-7.3L1.6 9.1 9 8.5z" fill="currentColor"/></svg>' });
+    const palle = PALLE.map((p, i) => {
+      const [px, py] = POSTI[ordine[i]] || [50, 50];
+      const b = h('button', { class: 'al-palla', type: 'button', 'aria-label': `Pallina del ${i + 1}`, style: { left: px + '%', top: py + '%' } }, h('span', { class: 'al-n' }, String(i + 1)), h('span', { class: 'al-e' }, p.e));
+      b.style.setProperty('--c', COL[i % COL.length]);
+      b.addEventListener('click', () => accendi(i)); return b;
+    });
+    const scena = h('div', { class: 'al-scena' },
+      h('div', { class: 'al-alone' }),
+      h('div', { class: 'al-pianta', 'aria-hidden': 'true', html: '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><rect x="45" y="90" width="10" height="10" fill="#6b4226"/><path d="M50 7 L70 33 H62 L82 60 H73 L96 92 H4 L27 60 H18 L38 33 H30 Z" fill="#1f6b48"/><path d="M50 7 L70 33 H62 L82 60 H73 L96 92 H50 Z" fill="#185539"/></svg>' }),
+      stella, palle);
+    const testa = h('p', { class: 'al-giorno' }), frase = h('p', { class: 'al-frase' });
+    const carta = h('div', { class: 'al-carta', 'aria-live': 'polite' }, testa, frase);
+    const segna = () => {
+      conta.textContent = accese.size; palle.forEach((b, i) => b.classList.toggle('accesa', accese.has(i)));
+      const tutte = accese.size === N_P; stella.disabled = !tutte || finito; stella.classList.toggle('chiama', tutte && !finito);
+      scena.classList.toggle('finito', finito); scena.style.setProperty('--luce-al', String(accese.size / Math.max(1, N_P)));
+    };
+    const scrivi = (t, f) => { testa.textContent = t; frase.textContent = f; if (!RIDOTTO) carta.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 260 }); };
+    function accendi(i) {
+      const nuova = !accese.has(i); accese.add(i); palle.forEach((b, k) => b.classList.toggle('scelta', k === i));
+      scrivi(`${i + 1} dicembre`, PALLE[i].testo);
+      if (nuova) { Suono.giusto(); vibra(10); const r = palle[i].getBoundingClientRect(); FX.scintille(r.left + r.width / 2, r.top + r.height / 2, 10); } else Suono.tick();
+      segna();
+      if (nuova && accese.size === N_P) setTimeout(() => { if (!finito) { frase.textContent = PALLE[i].testo + '\n' + (d.stella || 'Manca solo la stella: toccala ⭐'); } }, 700);
+    }
+    stella.addEventListener('click', () => {
+      if (finito || accese.size < N_P) return;
+      finito = true; palle.forEach(b => b.classList.remove('scelta')); segna(); scrivi('24 dicembre', d.fatto || 'Buon Natale! 🎄');
+      const r = stella.getBoundingClientRect(); FX.scintille(r.left + r.width / 2, r.top + r.height / 2, 40); FX.coriandoli(r.left + r.width / 2, r.top + 20, { n: 100 });
+      Suono.vittoria(); vibra([20, 40, 20, 40, 60]);
+      if (!giaFatto) { giaFatto = true; setTimeout(() => x.fine(), 2600); }
+    });
+    segna();
+    if (finito) scrivi('24 dicembre', d.fatto || 'Buon Natale! 🎄'); else scrivi('Vigilia di Natale', d.testo || 'Ogni pallina è un giorno di questo calendario. Toccale tutte per accendere l\'albero.');
+    x.el.append(h('div', { class: 'al' }, scena, h('p', { class: 'al-conta' }, conta, ` / ${N_P} luci accese`), carta));
   },
 
   memory(d, x) {
